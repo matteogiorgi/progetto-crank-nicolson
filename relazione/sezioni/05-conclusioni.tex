@@ -1,0 +1,50 @@
+% Budget: 0,5 pagine.
+% - Cosa si guadagna con CN (ordine 2, stesso costo per passo).
+% - Cosa si rischia (oscillazioni, greche) e come si rimedia (Rannacher).
+% - Indicazione pratica: quale schema usare.
+% Solo risultati gia' presentati nella sezione 4: nessuna affermazione nuova.
+
+\section{Conclusioni}
+\label{sec:conclusioni}
+
+\paragraph{Il guadagno.}
+Con lo smoothing di Rannacher, Crank-Nicolson ha ordine~2 in tempo e in
+$S$ sul prezzo, sul Delta e sul Gamma della call e sul prezzo della
+binaria (\cref{tab:ordini}), con lo stesso costo per passo
+dell'implicito. A parità di errore costa da $30$ a $130$ volte meno
+nodi-passo, e il vantaggio cresce con l'accuratezza richiesta:
+l'implicito deve far crescere $N_t$ come $N_S^2$, Crank-Nicolson solo
+come $N_S$ (\cref{sec:efficienza}).
+
+\paragraph{Il rischio.}
+Senza smoothing il vantaggio non è garantito. Con pochi passi temporali
+grandi rispetto a $\dS^2$, che è proprio il regime a cui spinge
+l'ordine~2, il dente di sega prodotto dal payoff nello strike non si
+smorza. Raffinando solo in $S$ l'errore sul Gamma della call
+\emph{cresce} fino a $1{,}6$, e con la binaria le oscillazioni arrivano
+al prezzo ($0{,}25$) e al Delta ($2$). L'errore nel solo $S_0 = E$ non le
+rivela: serve l'errore su un intervallo. Rannacher con $n_R = 2$ le
+elimina in tutti i casi provati, al costo di due sistemi in più. Un solo
+passo non basta per il Gamma, e più di due aggiungono errore
+(\cref{sec:rannacher}). Per la binaria conta anche il payoff nel nodo
+dello strike: con $1/2$ l'ordine resta~2, con $0$ scende a~1.
+
+\paragraph{L'esplicito.}
+Lo schema esplicito non è un'alternativa. La sua soglia di stabilità è
+da $14$ a $16$ volte più severa di quella che si ricava nello strike,
+perché l'instabilità nasce vicino a $\Smax$. Al limite di stabilità
+$N_t$ cresce come $N_S^2$, e con la stessa griglia in $S$ e un errore
+simile il calcolo richiede da qualche decina a più di cento volte il
+tempo di Crank-Nicolson con Rannacher (\cref{sec:esplicito}).
+
+\paragraph{In pratica.}
+Per prezzo e greche di opzioni europee con payoff non lisci, nelle prove
+fatte la scelta migliore è Crank-Nicolson con due passi di Rannacher e
+una griglia in tempo molto più rada di quella in $S$: nelle griglie più
+economiche trovate $N_t$ è da $4$ a circa $30$ volte più piccolo di $N_S$.
+L'implicito del laboratorio resta il più semplice e non oscilla, ma per
+la stessa accuratezza richiede molti più passi.
+
+I risultati valgono per un solo insieme di parametri, su griglia
+uniforme e per opzioni europee. I tempi sono misurati in Octave e vanno
+letti come ordini di grandezza.

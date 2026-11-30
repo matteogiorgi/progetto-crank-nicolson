@@ -1,0 +1,14 @@
+# figure generate dagli esperimenti
+fig/*
+!fig/.gitkeep
+
+# MATLAB / Octave
+*.asv
+*.mat
+octave-workspace
+
+# LaTeX: file intermedi di latexmk
+relazione/build/
+
+# Python: bytecode di genera_tabelle.py
+__pycache__/

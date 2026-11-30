@@ -1,0 +1,157 @@
+% Budget: 1,5 pagine.
+
+\section{Metodo}
+\label{sec:metodo}
+
+\paragraph{Problema discreto.}
+Come nel corso si usa la variabile $\tau = T - t$, per cui l'equazione
+di Black-Scholes diventa un problema ai valori iniziali:
+\begin{equation}
+    \frac{\partial V}{\partial \tau}
+    = \frac{1}{2}\sigma^2 S^2 \frac{\partial^2 V}{\partial S^2}
+    + (r - q) S \frac{\partial V}{\partial S} - r V,
+    \qquad V(S, 0) = \text{payoff}(S),
+    \label{eq:bs}
+\end{equation}
+sul dominio troncato $0 < S < \Smax$, con $\Smax = 4E$ e condizioni di
+Dirichlet ai bordi: per la call $V(0, \tau) = 0$ e
+$V(\Smax, \tau) = \Smax e^{-q\tau} - E e^{-r\tau}$. La griglia è
+uniforme: $S_i = (i - 1)\dS$ con $i = 1, \dots, N_S$ e
+$\dS = \Smax/(N_S - 1)$, e $\dt = T/(N_t - 1)$. Lo strike cade su un
+nodo. Approssimando le derivate in $S$ con differenze centrate si
+ottiene un operatore tridiagonale,
+\begin{equation}
+    (L U)_i = \alpha_i U_{i-1} + \beta_i U_i + \gamma_i U_{i+1},
+\end{equation}
+con $\alpha_i, \gamma_i = \frac{1}{2}\sigma^2 S_i^2/\dS^2
+\mp \frac{1}{2}(r - q) S_i/\dS$ e $\beta_i = -\sigma^2 S_i^2/\dS^2 - r$.
+
+\ifestesa
+Le condizioni al contorno di put e binaria sono
+\begin{equation}
+    \text{put: } V(0, \tau) = E e^{-r\tau},\ V(\Smax, \tau) = 0;
+    \qquad
+    \text{binaria: } V(0, \tau) = 0,\ V(\Smax, \tau) = e^{-r\tau}.
+\end{equation}
+Nelle righe di bordo l'operatore $L$ è nullo e il valore viene imposto
+dopo il prodotto per la matrice di destra, all'istante $\tau_{k+1}$.
+
+\paragraph{Soluzione esatta.}
+Il riferimento è la formula di Black-Scholes con dividendi. Con
+$\tau = T - t$,
+\begin{equation}
+    d_{1,2} = \frac{\ln(S/E) + (r - q \pm \sigma^2/2)\tau}{\sigma\sqrt{\tau}},
+\end{equation}
+e con $N$ e $n$ funzione di ripartizione e densità normale standard:
+\begin{align}
+    \text{call: } & V = S e^{-q\tau} N(d_1) - E e^{-r\tau} N(d_2), &
+    \Delta &= e^{-q\tau} N(d_1), &
+    \Gamma &= \frac{e^{-q\tau} n(d_1)}{S \sigma \sqrt{\tau}}, \\
+    \text{binaria: } & V = e^{-r\tau} N(d_2), &
+    \Delta &= \frac{e^{-r\tau} n(d_2)}{S \sigma \sqrt{\tau}}, &
+    \Gamma &= -\frac{e^{-r\tau} n(d_2)\, d_1}{S^2 \sigma^2 \tau}.
+\end{align}
+Le formule della put sono analoghe (i test controllano la parità
+put-call), e il codice implementa anche Theta e Vega, usati solo nei
+test. In $S = 0$ si usano i limiti delle
+formule. La funzione $N$ è scritta con \texttt{erfc}, per non dipendere
+dal toolbox di statistica.
+\fi
+
+\paragraph{$\theta$-schema.}
+Gli schemi confrontati sono casi particolari di
+\begin{equation}
+    (I - \theta \dt L)\, U^{k+1} = \bigl(I + (1 - \theta) \dt L\bigr) U^k,
+    \label{eq:theta}
+\end{equation}
+con $\theta = 0$ (esplicito), $\theta = 1$ (implicito, quello del
+laboratorio) e $\theta = 1/2$ (Crank-Nicolson). Per $\theta > 0$ ogni
+passo richiede la soluzione di un sistema tridiagonale, con lo stesso
+costo per tutti i valori di $\theta$. L'errore di troncamento è
+$O(\dS^2 + \dt)$ per $\theta \neq 1/2$ e $O(\dS^2 + \dt^2)$ per
+Crank-Nicolson.
+
+\paragraph{Smorzamento delle alte frequenze.}
+Il payoff della call ha un angolo in $S = E$, che contiene componenti
+di tutte le frequenze, fino a quella della griglia. Congelando i
+coefficienti nello strike, la componente più oscillante è un
+autovettore di $L$ con autovalore circa $-2\sigma^2E^2/\dS^2$. Posto
+\begin{equation}
+    x = \frac{\sigma^2 E^2 \dt}{\dS^2},
+\end{equation}
+a ogni passo essa viene moltiplicata per il fattore di amplificazione
+\begin{equation}
+    g_{\text{esp}} = 1 - 2x, \qquad
+    g_{\text{imp}} = \frac{1}{1 + 2x}, \qquad
+    g_{\text{CN}} = \frac{1 - x}{1 + x}.
+\end{equation}
+Nello strike lo schema esplicito è stabile solo se $x \le 1$, cioè con
+$\dt$ dell'ordine di $\dS^2$; sull'intera griglia la condizione è circa
+$16$ volte più severa (\cref{sec:esplicito}). L'implicito smorza tanto più quanto più $x$ è grande.
+Crank-Nicolson è stabile per ogni $x$, ma $g_{\text{CN}} \to -1$ quando
+$x \to \infty$. Con $\dt$ grande rispetto a $\dS^2$, la componente cambia
+segno a ogni passo e quasi non si smorza: dopo $N_t - 1$ passi resta
+moltiplicata per $|g_{\text{CN}}|^{N_t - 1}$. Il problema compare
+quindi con pochi passi temporali grandi su una griglia fine in $S$,
+cioè proprio nel regime a cui spinge l'ordine~2 di Crank-Nicolson.
+
+\ifestesa
+\paragraph{Da dove viene il fattore di amplificazione.}
+È un'analisi di von Neumann locale. Vicino allo strike si congelano i
+coefficienti in $S = E$ e si trascurano i termini di ordine inferiore
+(trasporto e sconto), per cui l'equazione è quella del calore
+$V_\tau = a V_{SS}$ con $a = \sigma^2E^2/2$. Su un modo di Fourier
+$U_i = e^{\mathrm{i}\xi i \dS}$ la differenza seconda centrata agisce
+come moltiplicazione per
+\begin{equation}
+    \lambda(\xi) = -\frac{4a}{\dS^2}\sin^2\frac{\xi\dS}{2},
+\end{equation}
+e il $\theta$-schema~\eqref{eq:theta} moltiplica il modo, a ogni passo,
+per
+\begin{equation}
+    g_\theta(\xi) = \frac{1 + (1 - \theta)\dt\lambda(\xi)}{1 - \theta\dt\lambda(\xi)}.
+\end{equation}
+La frequenza più alta rappresentabile sulla griglia, $\xi\dS = \pi$
+(il modo a dente di sega $(-1)^i$), ha $\dt\lambda = -4a\dt/\dS^2 = -2x$,
+da cui i tre fattori scritti sopra. Per le altre frequenze $|\dt\lambda|$
+è più piccolo, quindi la frequenza più alta è il caso peggiore sia per la
+stabilità dell'esplicito sia per lo smorzamento di Crank-Nicolson.
+
+Il payoff con un angolo in $E$ ha differenza seconda diversa da zero solo
+nel nodo dello strike: è un impulso, che contiene tutte le frequenze in
+egual misura, compreso il dente di sega. Per $x > 1$ il fattore di
+Crank-Nicolson è negativo, quindi il dente di sega cambia segno a ogni
+passo e si smorza lentamente: è l'oscillazione nodo per nodo che si vede
+nel Gamma. L'analisi è solo locale: non tiene conto del termine di
+trasporto né del fatto che $a$ varia con $S$. Per lo schema esplicito,
+in particolare, il caso peggiore sull'intera griglia è vicino a $\Smax$,
+non lo strike, come conferma exp06 (\cref{sec:esplicito}).
+\fi
+
+\paragraph{Smoothing di Rannacher.}
+I primi $n_R$ passi di Crank-Nicolson si sostituiscono, ciascuno, con
+due mezzi passi impliciti~\cite{rannacher1984}. I passi impliciti
+smorzano le alte frequenze introdotte dal payoff, e la griglia
+temporale non cambia. Si usa $n_R = 2$, cioè quattro mezzi passi
+impliciti, con un costo aggiuntivo di due soli sistemi tridiagonali. Il
+valore è scelto in base all'esperimento della \cref{sec:rannacher}:
+con un solo passo il Gamma resta sporco, con più di due l'errore
+cresce di nuovo.
+
+\paragraph{Greche sulla griglia.}
+Delta e Gamma si ricavano dalla soluzione numerica con differenze
+centrate,
+\begin{equation}
+    \Delta_i = \frac{U_{i+1} - U_{i-1}}{2\dS}, \qquad
+    \Gamma_i = \frac{U_{i+1} - 2U_i + U_{i-1}}{\dS^2},
+\end{equation}
+accurate al second'ordine in $\dS$ dove la soluzione è liscia. Il
+Gamma divide per $\dS^2$, e quindi amplifica ogni oscillazione residua
+del prezzo.
+
+\paragraph{Opzione binaria.}
+La binaria cash-or-nothing paga $1$ se $S_T > E$. Il payoff è
+discontinuo proprio nel nodo dello strike, dove gli si assegna il valore
+$1/2$, cioè la media del payoff sulla cella
+$[E - \dS/2, E + \dS/2]$ (cfr.~\cite{pooley2003}). Con il valore~$0$
+l'errore in $S$ scende all'ordine~1 (\cref{sec:binaria}).

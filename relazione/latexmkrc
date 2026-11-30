@@ -1,0 +1,9 @@
+# latexmk: pdflatex + biber, file intermedi in build/, PDF nella cartella.
+# Compila le due versioni della relazione:
+#   main.tex   -> relazione.pdf (versione estesa, di lavoro)
+#   finale.tex -> finale.pdf    (versione finale, al massimo 6 pagine)
+$pdf_mode = 1;
+$out_dir = 'build';
+@default_files = ('main.tex', 'finale.tex');
+# %R e' il nome del file compilato (main o finale), %D il PDF in build/
+$success_cmd = 'if [ %R = finale ]; then cp %D finale.pdf; else cp %D relazione.pdf; fi';

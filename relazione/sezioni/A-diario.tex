@@ -1,0 +1,253 @@
+% Solo versione estesa (incluso da main.tex dentro \ifestesa).
+% Problemi, errori e correzioni, in ordine cronologico. Per ognuno: cosa
+% e' successo, perche', come e' stato risolto, cosa insegna.
+
+\section{Diario del lavoro: problemi e correzioni}
+\label{sec:diario}
+
+Questa appendice registra i problemi incontrati durante il lavoro e come
+sono stati risolti, compresi gli errori commessi. Non fa parte della
+versione finale.
+
+\subsection{Ambiente di lavoro}
+
+\begin{itemize}
+    \item Octave~8.4 si lancia con
+          \texttt{octave --no-gui --quiet --no-init-file main.m}.
+          L'opzione \texttt{--no-init-file} salta il file
+          \texttt{\textasciitilde/.octaverc}, che carica il pacchetto
+          statistics e riempie l'output di avvisi su funzioni che ne
+          oscurano altre di sistema. Il progetto non usa quel pacchetto.
+    \item \texttt{octfmt} è installato in
+          \texttt{\textasciitilde/.local/bin}; la relazione si compila
+          con \texttt{latexmk} (pdflatex e biber, da TeX Live).
+    \item Il progetto è nato nella cartella
+          \texttt{progetto-crank-nicolson/} del mio archivio di note,
+          strutturato come un repository indipendente, da spostare fuori
+          più avanti. Nel frattempo è escluso dal repository delle note
+          solo localmente, con una riga in \texttt{.git/info/exclude}.
+\end{itemize}
+
+\subsection{Solutore e test (19 novembre 2026)}
+
+\paragraph{Thomas in Octave è troppo lento.}
+La prima versione del solutore usava \texttt{thomas.m} a ogni passo. Il
+primo run completo della convergenza (exp01: $N_S = 4001$, fino a $800$
+passi, tre schemi) non è finito in oltre dieci minuti ed è stato
+interrotto. La causa è il ciclo \texttt{for} di Thomas, interpretato da
+Octave. Correzione: le matrici del passo si costruiscono una volta sola
+come matrici sparse, e ogni passo si risolve con \texttt{\textbackslash},
+che chiama LAPACK, codice compilato. Un run con $N_S = 4001$ e $800$
+passi è sceso a circa $0{,}4$ secondi. Thomas resta come opzione, e un
+test controlla che dia lo stesso risultato. Lezione: in Octave il tempo
+di calcolo misura anche l'interprete, non solo l'algoritmo; è rilevante
+per l'esperimento sull'efficienza.
+
+Il run interrotto ha lasciato nella cartella del progetto il file
+\texttt{octave-workspace}, che Octave salva quando viene fermato. È
+escluso da git con \texttt{.gitignore}.
+
+\paragraph{Test della Vega fallito.}
+Il test confronta le greche esatte con differenze centrate delle formule
+di prezzo. Con passo $h = 10^{-3}$ la Vega della call ha dato un errore
+di $1{,}0 \cdot 10^{-4}$, sopra la tolleranza di $10^{-5}$. Non era un
+errore nella formula, ma l'errore di troncamento della differenza
+centrata, proporzionale a $h^2$ e alla derivata terza del prezzo
+rispetto a $\sigma$. Con $h = 10^{-4}$ l'errore è sceso a
+$1{,}0 \cdot 10^{-6}$.
+
+\paragraph{Test di Crank-Nicolson con una soglia arbitraria.}
+La prima versione del test chiedeva a Crank-Nicolson con Rannacher un
+errore in $S_0$ sotto $10^{-3}$, e ha dato $1{,}58 \cdot 10^{-3}$. La
+griglia scelta era dominata dall'errore in $S$, che è lo stesso per
+tutti gli schemi: il test non misurava Crank-Nicolson. Il test attuale
+usa una griglia fine in $S$ ($N_S = 2001$) e pochi passi ($N_t = 51$),
+e confronta Crank-Nicolson con l'implicito sulla stessa griglia.
+
+\paragraph{Formattazione con \texttt{octfmt}.}
+La formattazione automatica ha peggiorato la leggibilità in tre punti:
+\begin{itemize}
+    \item ha spostato a livello del file le funzioni annidate di
+          \texttt{risolvi\_theta.m}, che usavano le variabili della
+          funzione esterna; sono diventate sottofunzioni che ricevono una
+          struttura \texttt{G} con i dati della griglia;
+    \item ha disposto su più righe i vettori \texttt{[x; 0]} passati a
+          \texttt{spdiags}; ora si usa \texttt{vertcat};
+    \item ha unito in una sola riga, fino a 137 caratteri, le espressioni
+          spezzate con \texttt{...}; ora le espressioni lunghe si spezzano
+          con variabili intermedie, e le righe restano sotto i 100
+          caratteri.
+\end{itemize}
+Inoltre \texttt{octfmt} non accetta una cartella come argomento: si
+chiama con l'elenco dei file, \texttt{\$(find . -name '*.m')}.
+
+\paragraph{Caratteri non ASCII.}
+I primi file contenevano lettere greche ($\theta$) e lettere accentate
+in commenti e stringhe. Sono state sostituite con \texttt{theta} e con
+l'apostrofo, come nel codice del laboratorio (\texttt{e'},
+\texttt{piu'}). In due stringhe, però, l'apostrofo chiudeva la stringa
+(\texttt{'parita' put-call'}) e rompeva la sintassi. Dentro le stringhe
+l'apostrofo va raddoppiato: \texttt{'parita'' put-call'}.
+
+\subsection{Esperimenti (19--21 novembre 2026)}
+
+\paragraph{exp01: l'errore in tempo raggiunge quello in $S$.}
+Nella convergenza in tempo con $N_S = 4001$, Crank-Nicolson con
+Rannacher raggiunge il limite dell'errore in $S$ dopo tre punti
+(\cref{sec:convergenza}). Il problema è ancora aperto. Una soluzione
+possibile è misurare l'errore rispetto a una soluzione numerica di
+riferimento con lo stesso $N_S$ e $\dt$ molto piccolo.
+
+\paragraph{exp03: il payoff della binaria nel nodo dello strike.}
+Il payoff era calcolato come \texttt{S > E}, che nel nodo $S = E$ vale
+$0$. Le prime misure davano rapporti $2{,}00$ per tutti e tre gli
+schemi, anche con $\dt \propto \dS$: ordine~1 in $S$. La causa è il
+valore nel nodo della discontinuità, che sposta di fatto lo strike di
+mezzo passo. Con il valore $1/2$, la media del payoff sulla cella,
+Crank-Nicolson torna all'ordine~2. È diventato il default
+(\texttt{par.binNodo} permette di cambiarlo), e il confronto fra i due
+valori è la parte~3 di exp03.
+
+\paragraph{exp03: l'errore in $S_0$ nasconde le oscillazioni.}
+Con la binaria, l'errore di Crank-Nicolson puro nel nodo $S_0 = E$
+resta piccolo anche quando la soluzione oscilla vistosamente, perché le
+oscillazioni nello strike quasi si annullano. Per questo exp02 ed exp03
+misurano l'errore massimo su $[E/2, 3E/2]$.
+
+\paragraph{exp04: tolleranze e griglie da rivedere.}
+La prima versione usava per il Gamma tolleranze ($10^{-3}$, $10^{-4}$)
+che tutti gli schemi raggiungevano già con la griglia più piccola: non
+dicevano nulla. Sono state abbassate a $10^{-5}$, $10^{-6}$ e
+$10^{-7}$. Inoltre l'implicito non arrivava a $10^{-4}$ sul prezzo
+nemmeno con $N_t = 12801$: si è aggiunto $N_t = 25601$.
+
+\paragraph{exp04: condizione di ripetizione invertita.}
+Con $N_t = 25601$ l'esperimento durava sei minuti. Per accorciarlo, la
+misura del tempo doveva essere ripetuta tre volte solo per i run brevi,
+dove il rumore del timer conta. La condizione scritta
+(\texttt{t > tRip}) faceva l'opposto: ripeteva i run lunghi e
+eseguiva una volta sola quelli brevi. Il tempo totale è sceso solo da
+6~min~10~s a 5~min~49~s, e questo ha rivelato l'errore. Nel codice era
+rimasto anche un commento falso, che prometteva un tempo dimezzato, poi
+rimosso. Dopo la correzione, e limitando $N_t \le 3201$ per
+Crank-Nicolson, l'esperimento dura circa un minuto e un quarto.
+
+\paragraph{exp04: rumore del timer.}
+Fra due esecuzioni la griglia di tempo minimo per una tolleranza può
+cambiare, quando i tempi in gioco sono di pochi millisecondi. Per questo
+si riporta anche la griglia di costo minimo in nodi-passo, che è
+riproducibile.
+
+\paragraph{exp06: la previsione sulla soglia dell'esplicito.}
+Prima dell'esperimento le questioni aperte prevedevano che la soglia
+vera fosse circa $\dt \le \dS^2/(\sigma^2\Smax^2)$, non quella locale
+nello strike. La previsione è confermata nella sostanza, ma la stima è
+un po' prudente: la soglia esatta, dal raggio spettrale, chiede dal
+$3$ al $12\%$ di passi in meno (\cref{sec:esplicito}).
+
+\paragraph{exp06: problemi nello scrivere l'esperimento.}
+\begin{itemize}
+    \item Il primo elenco di griglie conteneva $N_S = 51$, con cui lo
+          strike non cade su un nodo ($\dS = 8$): \texttt{errore\_griglia}
+          si è fermata con un errore. Servono $N_S - 1$ multiplo di $4$.
+    \item Con $N_S = 401$ i run più instabili vanno in overflow: la
+          soluzione contiene \texttt{Inf}, la differenza con la soluzione
+          esatta dà \texttt{NaN}, e \texttt{errore\_griglia} scarta i
+          \texttt{NaN}. La bisezione si è fermata perché il controllo
+          iniziale non vedeva il run come instabile. Ora un valore non
+          finito conta come errore infinito.
+    \item Con la bisezione fra la soglia nello strike e quella esatta
+          l'esperimento durava quasi due minuti, quasi tutti per
+          $N_S = 801$ (un run costa circa $5$ secondi). Ora la bisezione
+          parte dall'ultimo $N_t$ con crescita teorica
+          $\rho^{N_t - 1} \ge 10^{20}$, e l'esperimento dura circa un
+          minuto, con gli stessi risultati.
+    \item La prima figura usava un asse logaritmico su $200$ ordini di
+          grandezza: Octave sovrapponeva le etichette. Ora si disegna
+          $\log_{10}$ dell'errore su asse lineare.
+    \item \texttt{octfmt} ha unito di nuovo in righe lunghe fino a $161$
+          caratteri le espressioni spezzate con \texttt{...}; sono state
+          riscritte con variabili intermedie, come negli altri file.
+    \item Un raggio spettrale stampato con quattro decimali dava
+          $0{,}9999$ anche per $N_t = 900$ e $1000$. È corretto: è il modo
+          più lento, che decade fisicamente, non il modo instabile. Nella
+          stampa le cifre sono diventate sei.
+\end{itemize}
+
+\subsection{Relazione e numeri}
+
+\paragraph{Bibliografia scritta a memoria.}
+La prima bibliografia è stata scritta a memoria. Una voce (una dispensa
+del corso pubblicata da McGraw-Hill) non era verificabile ed è stata
+sostituita dalle slide del corso. Le altre voci citate vanno comunque
+controllate (volume, pagine) prima della consegna.
+
+\paragraph{Numeri sbagliati nei riepiloghi.}
+Alcuni numeri dati a voce nei riepiloghi erano imprecisi: il rapporto
+fra gli errori della binaria con payoff $0$ e $1/2$ nel nodo era stato
+indicato come $250$, mentre cresce con la griglia, da $75$ con
+$N_S = 101$ a $1200$ con $N_S = 1601$. Il massimo del Gamma esatto della
+call era stato indicato come $0{,}0145$, ed è $0{,}0144$ (in
+$S \approx 85{,}6$). Lezione: nel testo vanno solo numeri presi
+dall'output del codice. Per questo le tabelle della versione estesa sono
+generate dall'output di \texttt{main.m}.
+
+\paragraph{Motivazione: \enquote{spunti del prof} che non lo erano.}
+La prima versione di \texttt{motivazione.md} diceva che il progetto
+nasceva da due spunti del docente, Crank-Nicolson e le greche. Era
+falso: il docente non ha dato vincoli né spunti precisi, e quei due
+temi sono approfondimenti che avevo aggiunto io alla dispensa. L'errore
+nasceva da un riassunto impreciso della discussione iniziale ed è stato
+trovato rileggendola per scrivere la \cref{sec:origine}. Detto al
+docente, sarebbe stato un'affermazione falsa sul suo corso.
+
+\paragraph{Rinumerazione degli esperimenti.}
+Il numero 5 era riservato allo schema esplicito. Quando si è deciso di
+giustificare con un esperimento la scelta $n_R = 2$, quello è diventato
+exp05 e lo schema esplicito è passato a exp06.
+
+\paragraph{Script delle tabelle perso.}
+Le tabelle della versione estesa erano generate da script Python
+scritti in una cartella temporanea, fuori dal progetto. La cartella è
+stata svuotata (28 novembre) e gli script sono andati persi. Il
+generatore è stato riscritto e messo nel progetto, nella cartella
+\texttt{relazione/}: è \texttt{genera\_tabelle.py}, e legge l'output di
+\texttt{main.m} salvato in \texttt{output-main.txt}. Controllo: rilanciando
+\texttt{main.m}, 13 tabelle su 16 sono identiche; le altre tre (exp04 ed
+exp06) differiscono solo nei tempi di calcolo.
+
+\paragraph{I tempi cambiano molto fra due esecuzioni.}
+Nel run del 28 novembre alcuni tempi sono molto diversi da quelli del
+21: l'implicito sul prezzo a $10^{-4}$ impiega $9{,}1$ secondi invece di
+$5{,}7$, e Crank-Nicolson puro a $3 \cdot 10^{-5}$ $0{,}58$ invece di
+$0{,}20$. Le griglie scelte e i nodi-passo sono identici. È un'altra
+ragione per basare il confronto di efficienza sui nodi-passo, e per
+citare i tempi solo come ordine di grandezza. Le tabelle sono state
+rigenerate da questo run e i tempi nel testo arrotondati a una cifra.
+
+Cade anche una spiegazione scritta in precedenza: il 21 novembre il
+rapporto fra i tempi era più basso di quello fra i nodi-passo ($54$
+contro $64$), e lo si attribuiva al costo fisso per passo del ciclo
+interpretato di Octave. Il 28 novembre lo stesso rapporto è $69$, più
+alto. La spiegazione non era verificata: era un'ipotesi presentata come
+un fatto, ed è stata tolta.
+
+\paragraph{Conclusioni: due affermazioni troppo forti.}
+Le conclusioni (28 novembre) riprendono solo risultati già presentati.
+Ricontrollandole sui dati sono emerse due imprecisioni. La prima,
+presente anche nel Metodo e nella \cref{sec:rannacher}: \enquote{con un
+solo passo di Rannacher le greche restano sporche}. Vale per il Gamma e
+per il Delta della binaria, ma sul Delta della call $n_R = 1$ è
+migliore di $n_R = 2$ ($1{,}46 \cdot 10^{-5}$ contro
+$2{,}61 \cdot 10^{-5}$). La seconda: l'esplicito confrontato con
+Crank-Nicolson \enquote{a parità di errore}, mentre exp06 confronta a
+parità di $N_S$, con errori simili ma non uguali. Entrambe corrette.
+
+\paragraph{Numero dei test.}
+Nei riepiloghi e in una prima versione della relazione i controlli di
+\texttt{test\_tutti.m} erano indicati come 24. Contando le righe
+\texttt{OK} dell'output risultano 22.
+
+\paragraph{Compatibilità con MATLAB.}
+Una prima versione del testo diceva il codice compatibile con MATLAB, che
+però non è mai stato provato. Resta da verificare.

@@ -1,0 +1,70 @@
+% Budget: 0,5 pagine.
+
+\section{Implementazione e verifiche}
+\label{sec:implementazione}
+
+Il codice è scritto in Octave, pensato per girare anche su MATLAB (non
+ancora provato), e non usa toolbox. Un solo solutore, \texttt{risolvi\_theta.m}, riceve $\theta$ e
+$n_R$ come parametri. Il sistema tridiagonale si può risolvere con l'algoritmo di
+Thomas del laboratorio oppure con l'operatore \texttt{\textbackslash}
+su una matrice sparsa. I due metodi eseguono la stessa eliminazione e
+danno lo stesso risultato, ma il secondo è codice compilato, mentre il
+ciclo di Thomas in Octave è interpretato e molto più lento. Per non
+falsare i tempi di calcolo si usa quindi \texttt{\textbackslash}.
+
+Prima degli esperimenti, una serie di test automatici verifica che:
+\begin{itemize}
+    \item con $\theta = 1$ il solutore riproduce \texttt{risolvifdthomas.m}
+          del laboratorio, con differenze sotto $10^{-12}$ su due griglie;
+    \item Thomas e \texttt{\textbackslash} coincidono, nel solutore,
+          per $\theta = 1$ e $\theta = 1/2$;
+    \item le greche esatte (Delta, Gamma, Theta, Vega di call, put e
+          binaria) coincidono con le derivate numeriche delle formule di
+          prezzo, e vale la parità put-call.
+\end{itemize}
+
+Gli errori sono misurati in due modi: nel nodo $S_0 = E$, oppure come
+massimo sui nodi di $[E/2, 3E/2]$, che coglie le oscillazioni intorno
+allo strike.
+
+\ifestesa
+\paragraph{Struttura del codice.}
+Il punto di ingresso \texttt{main.m} esegue i test e poi gli
+esperimenti, uno script per esperimento in \texttt{exp/}. Le funzioni
+stanno in \texttt{src/}, una per file:
+\begin{itemize}
+    \item \texttt{parametri.m}: i dati del problema test, gli stessi di
+          \texttt{dati.m} del laboratorio;
+    \item \texttt{bs\_esatta.m}: prezzo, Delta, Gamma, Theta e Vega
+          esatti di call, put e binaria; la normale è scritta con
+          \texttt{erfc}, per non dipendere dal toolbox di statistica;
+    \item \texttt{risolvi\_theta.m}: il solutore; le matrici del passo
+          $\theta$ e del mezzo passo implicito si costruiscono una volta
+          sola, prima del ciclo in tempo;
+    \item \texttt{thomas.m}: l'algoritmo di Thomas, con la stessa
+          convenzione del laboratorio;
+    \item \texttt{greche\_griglia.m}, \texttt{errore\_griglia.m}:
+          greche con differenze centrate ed errori sulla griglia;
+    \item \texttt{stampa\_tabella.m}, \texttt{salva\_figura.m}:
+          tabelle di errori e rapporti, figure in \texttt{fig/}.
+\end{itemize}
+
+\paragraph{Test.}
+\texttt{test/test\_tutti.m} contiene 22 controlli, che si fermano al
+primo fallito. I valori di riferimento del laboratorio sono stati
+ottenuti eseguendo \texttt{risolvifdthomas.m} con $N_S = N_t = 101$ e
+con $N_S = 201$, $N_t = 401$. L'ultimo test controlla che, con
+$N_S = 2001$ e $N_t = 51$, Crank-Nicolson con Rannacher abbia in $S_0$
+un errore sotto $10^{-3}$ e almeno dieci volte più piccolo di quello
+dell'implicito (si osservano $5{,}9 \cdot 10^{-4}$ e
+$3{,}4 \cdot 10^{-2}$).
+
+\paragraph{Convenzioni.}
+Il codice gira su Octave~8.4 e dovrebbe girare su MATLAB, dove non è
+stato provato. I file \texttt{.m} sono in ASCII puro (niente lettere
+greche, accenti scritti come apostrofo, alla maniera del laboratorio) e
+formattati con \texttt{octfmt}, con righe sotto i 100 caratteri.
+L'esecuzione completa di \texttt{main.m} dura circa due minuti e mezzo,
+quasi tutto per gli esperimenti sull'efficienza e sullo schema
+esplicito.
+\fi

@@ -1,0 +1,30 @@
+% Budget: 0,5 pagine. Ricavata da ../motivazione.md.
+
+\section{Introduzione}
+\label{sec:introduzione}
+
+Nel corso il prezzo di un'opzione europea è stato calcolato risolvendo
+l'equazione di Black-Scholes~\cite{black1973} con le differenze finite e
+lo schema implicito~\cite{ballestra_slide}. Lo schema è stabile, ma ha
+ordine~1 in $\dt$, e il codice di laboratorio ne mostra il costo: per
+mantenere l'accuratezza, a ogni raddoppio dei nodi in $S$ si
+quadruplicano i passi temporali, e per isolare l'errore in $S$ servono
+$10^5$ passi.
+
+Lo schema di Crank-Nicolson~\cite{crank1947} ha lo stesso costo per
+passo e ordine~2 in tempo. Il payoff però non è liscio nello strike, e
+con dati iniziali non lisci Crank-Nicolson può produrre oscillazioni che
+non si smorzano~\cite{pooley2003}, visibili soprattutto sulle greche. Il
+rimedio classico è far partire il calcolo con alcuni passi
+impliciti~\cite{rannacher1984}.
+
+Questa relazione confronta lo schema implicito, Crank-Nicolson e
+Crank-Nicolson con lo smoothing di Rannacher su quattro aspetti: ordine
+di convergenza, accuratezza di Delta e Gamma calcolati sulla griglia,
+comportamento con un payoff discontinuo (opzione binaria) ed efficienza,
+cioè errore a parità di tempo di calcolo. Due esperimenti completano il
+quadro: la scelta del numero di passi di Rannacher e la soglia di
+stabilità dello schema esplicito, l'altro schema visto nel corso.
+Il riferimento è sempre la formula esatta di Black-Scholes. I parametri
+sono quelli del laboratorio: $S_0 = E = 100$, $\sigma = 0{,}3$,
+$r = 0{,}05$, rendimento da dividendi $q = 0{,}03$, $T = 1$.

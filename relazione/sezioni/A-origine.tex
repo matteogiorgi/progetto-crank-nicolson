@@ -1,0 +1,151 @@
+% Solo versione estesa (incluso da main.tex dentro \ifestesa).
+% Come si e' arrivati al progetto, alternative scartate, scelte di
+% impostazione. Ricostruito dalla discussione del 19 novembre 2026.
+
+\section{Origine del progetto e scelte}
+\label{sec:origine}
+
+\subsection{Il compito}
+
+Il progetto d'esame è un lavoro numerico in MATLAB o Octave, da
+discutere con il docente, su un argomento non trattato (o non trattato
+del tutto) nel corso. Il docente non ha dato vincoli. L'obiettivo che mi
+sono dato è un progetto piccolo, cioè non una tesina che copre l'intero
+programma, ma non banale.
+
+\subsection{Le idee di partenza}
+
+Le idee da cui sono partito erano cinque, in parte legate agli
+approfondimenti che avevo aggiunto alla mia dispensa del corso:
+\begin{itemize}
+    \item il modello binomiale a più periodi, per esempio per una
+          bermuda;
+    \item la riduzione della varianza nel Monte Carlo, che il corso
+          accenna soltanto;
+    \item le greche, un approfondimento della dispensa non fatto a
+          lezione;
+    \item Crank-Nicolson, anch'esso un approfondimento della dispensa,
+          non fatto a lezione;
+    \item il prezzo di un'opzione su più sottostanti.
+\end{itemize}
+Prese da sole, tre di queste rischiavano di essere esercizi da manuale
+(binomiale, riduzione della varianza, greche). Combinate a coppie
+davano progetti più solidi: Crank-Nicolson con le greche, oppure un
+basket a $d$ sottostanti con la riduzione della varianza.
+
+\subsection{Le sette proposte}
+
+Unendo le mie idee ai punti che le slide lasciano aperti, le proposte
+considerate sono state sette:
+
+\begin{center}
+\small
+\begin{tabular}{@{}rllll@{}}
+    \toprule
+    & Progetto & Metodi & Riferimento & Rischio \\
+    \midrule
+    1 & Crank-Nicolson e greche & differenze finite & esatto & basso \\
+    2 & barriere con monitoraggio discreto & MC e diff.\ finite & esatto & basso \\
+    3 & binomiale a più periodi & albero & esatto o diff.\ finite & basso \\
+    4 & CEV: bias del Monte Carlo \enquote{riparato} & MC e diff.\ finite & esatto & medio-basso \\
+    5 & basket e riduzione della varianza & MC & MC di riferimento & basso \\
+    6 & put americana (Longstaff-Schwartz) & MC e diff.\ finite & diff.\ finite & medio \\
+    7 & Heston e smile & Fourier e MC & semi-analitico & medio-alto \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+Fra queste ho ristretto la scelta a 1, 2, 4 e 5. La raccomandazione
+iniziale era il 2 (barriere), allargato a contenere il cuore dell'1:
+usa sia Monte Carlo sia differenze finite, e alla barriera il payoff
+salta, quindi Crank-Nicolson e Rannacher diventano necessari. Il 2 sta
+in piedi anche da solo, con lo schema implicito del corso. Il 4 (CEV)
+era il più originale, perché misura un difetto di un rimedio proposto
+nelle slide, ma anche il più fragile. Il 5 era facile da fare bene, ma
+con un messaggio prevedibile e senza riferimento esatto.
+
+\subsection{Perché l'1}
+
+Ho cercato poi un'alternativa più \enquote{compilativa}: implementare
+un metodo e confrontarlo con quelli del corso, per vederne l'efficienza.
+L'1 è il candidato naturale. Il docente potrebbe preferire un
+approfondimento di quanto fatto nel programma a un progetto
+\enquote{indipendente} stile tesina, e l'1 parte proprio dai codici del
+laboratorio. Il 2 e il 2 + 1 restano alternative possibili.
+
+Per non ridurre il progetto a \enquote{Crank-Nicolson ha ordine~2, come
+previsto} servono due cose: il confronto a parità di tempo di calcolo,
+non solo di griglia, e almeno un caso in cui la teoria da sola non
+basta, cioè le oscillazioni del Gamma e la binaria.
+
+\subsection{Cosa c'è nel corso}
+
+Prima di scegliere ho controllato le sette slide del corso, i codici
+del laboratorio e le mie note:
+\begin{itemize}
+    \item \textbf{Crank-Nicolson} non compare da nessuna parte. Le slide
+          sulle differenze finite trattano lo schema esplicito (con il
+          problema dell'instabilità), lo schema implicito risolto con
+          Thomas, l'errore $C_S\dS^2 + C_t\dt$ e le opzioni bermuda e
+          americane. Anche \texttt{risolvifdthomas.m} è solo implicito.
+    \item \textbf{Le greche} non sono un argomento del corso. Il Delta
+          compare come rapporto di copertura, nel modello binomiale e
+          nella derivazione dell'equazione di Black-Scholes. La Vega
+          compare nei complementi, solo per dire che è positiva e che
+          quindi la volatilità implicita è unica. Gamma e Theta non
+          compaiono.
+\end{itemize}
+
+Gli agganci con il corso, utili nella discussione, sono questi:
+\begin{itemize}
+    \item \texttt{convergenzafd.m} quadruplica $N_t$ a ogni raddoppio di
+          $N_S$ ($101/101$, $201/401$, $401/1601$) e usa $N_t = 10^5$
+          per isolare l'errore in $S$: è il costo dell'ordine~1 in
+          tempo;
+    \item le slide osservano che ridurre $\dt$ rende il calcolo più
+          lento;
+    \item le slide raccomandano di mettere lo strike su un nodo, perché
+          il payoff non è derivabile in $S = E$: è la stessa causa delle
+          oscillazioni di Crank-Nicolson;
+    \item il Delta che nel corso è il rapporto di copertura qui si
+          calcola numericamente, insieme al Gamma.
+\end{itemize}
+
+\subsection{Possibili obiezioni}
+
+\paragraph{\enquote{Crank-Nicolson è materiale da manuale.}}
+Sì, ed è voluto: il progetto è un approfondimento di quanto fatto a
+lezione. Il contributo è il confronto sistematico e misurato, con
+riferimento esatto, e lo studio di quando lo schema fallisce, ricostruito
+con esperimenti propri e non solo riportato.
+
+\paragraph{\enquote{Basta cambiare una riga del codice del laboratorio.}}
+Il passaggio dall'implicito a Crank-Nicolson cambia la matrice e il
+termine noto. Il resto del lavoro è altrove: test contro il codice del
+laboratorio, greche esatte, Rannacher, misure di convergenza separate,
+analisi del fattore di amplificazione, confronto dei tempi.
+
+\paragraph{\enquote{Perché non un argomento nuovo?}}
+Barriere, CEV, Heston e le altre proposte sono state considerate. Si è
+preferito approfondire il programma invece di aggiungerne un pezzo
+staccato. Le estensioni naturali restano aperte (\cref{sec:questioni}).
+
+\subsection{Scelte di impostazione}
+
+Le scelte principali, con il rimando a dove sono motivate:
+\begin{itemize}
+    \item stesse convenzioni del laboratorio: variabile $\tau$, griglia
+          uniforme su $[0, 4E]$, strike su un nodo, condizioni di
+          Dirichlet, stessi parametri (\cref{sec:metodo});
+    \item un solo solutore $\theta$, con \texttt{\textbackslash} su
+          matrici sparse invece di Thomas (\cref{sec:implementazione});
+    \item Rannacher con $n_R = 2$ (\cref{sec:rannacher});
+    \item payoff della binaria $1/2$ nel nodo dello strike
+          (\cref{sec:binaria});
+    \item errore massimo su $[E/2, 3E/2]$, oltre a quello in $S_0$,
+          perché nello strike le oscillazioni si annullano
+          (\cref{sec:binaria});
+    \item efficienza misurata sulla frontiera di Pareto, senza fissare a
+          priori il legame fra $N_t$ e $N_S$, e con i nodi-passo accanto
+          ai tempi (\cref{sec:efficienza}).
+\end{itemize}

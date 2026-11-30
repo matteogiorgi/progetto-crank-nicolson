@@ -1,0 +1,519 @@
+% Budget: 2,75 pagine. Numeri presi dall'output di main.m: se cambia il
+% codice, vanno ricontrollati.
+% - Convergenza (exp01): tabella dei rapporti + figura tempo.
+% - Greche (exp02): Gamma vicino allo strike, raffinamento a Nt fisso.
+% - Opzione binaria (exp03): profili di prezzo e Delta.
+% - Efficienza (exp04): errore contro tempo di calcolo.
+% - Esplicito (exp06): un paragrafo; figura e tabelle solo nella versione
+%   estesa.
+% Nella versione estesa (\ifestesa) ci sono anche le tabelle complete,
+% generate dall'output di main.m (tabelle/*.tex), e le figure exp01_spazio
+% ed exp03_raffinamento.
+
+\section{Risultati}
+\label{sec:risultati}
+
+\Cref{tab:ordini} riassume gli ordini osservati, come rapporto fra gli
+errori di due griglie successive: $2$ indica l'ordine~1, $4$
+l'ordine~2.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Rapporto fra errori successivi quando il passo si dimezza.}
+    \label{tab:ordini}
+    \begin{tabular}{@{}llccc@{}}
+        \toprule
+        Prova & Griglie & Implicito & CN & CN + R \\
+        \midrule
+        call, errore in tempo, $V(S_0)$      & $N_t = 26 \to 51$
+            & 2,00 & 2,10 & 3,92 \\
+        call, errore in $S$, $V(S_0)$        & $N_S = 401 \to 801$
+            & 1,94 & 4,00 & 4,00 \\
+        call, Delta, $\dt \propto \dS$       & $N_S = 801 \to 1601$
+            & 2,02 & 4,00 & 4,00 \\
+        call, Gamma, $\dt \propto \dS$       & $N_S = 801 \to 1601$
+            & 2,03 & 4,00 & 4,00 \\
+        binaria, $V(S_0)$, $\dt \propto \dS$ & $N_S = 801 \to 1601$
+            & 2,17 & --   & 4,00 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Ordine di convergenza}
+\label{sec:convergenza}
+
+Per l'errore in tempo si fissa $N_S = 4001$ e si raddoppia $N_t$
+(\cref{fig:convergenza-a}). L'implicito ha ordine~1 esatto. Con
+Rannacher Crank-Nicolson ha ordine~2, finché l'errore non raggiunge
+quello in $S$ (circa $1{,}8 \cdot 10^{-5}$). Senza Rannacher, invece,
+con pochi passi Crank-Nicolson è \emph{peggiore} dell'implicito
+($0{,}119$ contro $0{,}068$ con $N_t = 26$), e poi converge in modo
+irregolare: i rapporti sono $2{,}1$, $2{,}4$, $3{,}9$, $27$.
+Con $N_t = 26$ Rannacher riduce l'errore di un fattore $56$.
+
+Per l'errore in $S$ si fissa $N_t = 2001$: Crank-Nicolson ha rapporti
+$4{,}00$, come atteso dalle differenze centrate. L'implicito parte da
+$3{,}65$ e scende a $1{,}94$: anche con $2000$ passi, sulle griglie fini
+in $S$ domina il suo errore in tempo.
+
+\ifestesa
+Le tabelle complete sono la \cref{tab:exp01-tempo,tab:exp01-spazio}.
+Nella convergenza in tempo i rapporti di Crank-Nicolson con Rannacher
+scendono da $3{,}92$ a $1{,}35$ non per un difetto dello schema: con
+$N_S = 4001$ l'errore in $S$ è circa $1{,}5 \cdot 10^{-5}$ (si ricava
+dalla \cref{tab:exp01-spazio} scalando l'errore di $N_S = 801$ di
+$5^2$), e l'errore totale non può scendere sotto quella soglia. Solo i
+primi tre punti misurano quindi l'ordine in tempo. È un limite
+dell'esperimento ancora aperto: per misurare l'errore in tempo da solo
+si potrebbe confrontare la soluzione con una di riferimento sulla stessa
+griglia in $S$ e con $\dt$ molto piccolo, invece che con la formula
+esatta.
+
+Crank-Nicolson puro, con $N_t = 401$ e $801$, ha rapporti $27$ e $15$:
+non è un ordine più alto, ma la fine del transitorio in cui le
+oscillazioni iniziali non sono ancora smorzate. Con $N_t = 801$ il suo
+errore ($1{,}49 \cdot 10^{-5}$) è persino un po' più piccolo di quello
+con Rannacher ($1{,}75 \cdot 10^{-5}$), perché i due errori, in tempo e
+in $S$, si compensano in parte.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Call, errore in $S_0$ con $N_S = 4001$ e $N_t$ che raddoppia (exp01, parte 1).}
+    \label{tab:exp01-tempo}
+    \input{tabelle/exp01-tempo}
+\end{table}
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Call, errore in $S_0$ con $N_t = 2001$ e $N_S$ che raddoppia (exp01, parte 2).}
+    \label{tab:exp01-spazio}
+    \input{tabelle/exp01-spazio}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.6\textwidth]{exp01_spazio}
+    \caption{Call, errore in $S_0$ contro $\dS$ ($N_t = 2001$).}
+    \label{fig:exp01-spazio}
+\end{figure}
+\fi
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}{0.49\textwidth}
+        \includegraphics[width=\linewidth]{exp01_tempo}
+        \caption{Call, errore in $S_0$ contro $\dt$ ($N_S = 4001$).}
+        \label{fig:convergenza-a}
+    \end{subfigure}\hfill
+    \begin{subfigure}{0.49\textwidth}
+        \includegraphics[width=\linewidth]{exp02_raffinamento}
+        \caption{Call, errore massimo sul Gamma a $N_t = 51$ fisso.}
+        \label{fig:convergenza-b}
+    \end{subfigure}
+    \caption{Convergenza in tempo e raffinamento in $S$ a $N_t$ fisso.}
+    \label{fig:convergenza}
+\end{figure}
+
+\subsection{Greche}
+\label{sec:greche}
+
+Con $N_S = 801$ e $N_t = 51$, cioè pochi passi temporali grandi, il
+Gamma di Crank-Nicolson oscilla nello strike fino a circa $0{,}2$, mentre
+il valore esatto non supera $0{,}0144$ (\cref{fig:gamma}). Implicito e
+Crank-Nicolson con Rannacher seguono la curva esatta.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{exp02_profili}
+    \caption{Gamma della call vicino allo strike ($N_S = 801$, $N_t = 51$);
+        tratteggiato il valore esatto.}
+    \label{fig:gamma}
+\end{figure}
+
+Il risultato più netto si ha raffinando solo in $S$ con $N_t = 51$
+fisso (\cref{fig:convergenza-b}). L'errore sul Gamma di
+Crank-Nicolson \emph{cresce}: da $1{,}4 \cdot 10^{-5}$ con $N_S = 201$
+a $1{,}6$ con $N_S = 1601$. Lo smorzamento previsto
+$|g_{\text{CN}}|^{N_t-1}$ della \cref{sec:metodo} vale nei due casi
+$1{,}5 \cdot 10^{-10}$ e $0{,}71$, e segue l'errore misurato. Con
+Rannacher l'errore scende invece fino a $2 \cdot 10^{-6}$. L'implicito si
+ferma a circa $1{,}3 \cdot 10^{-4}$, il suo errore in tempo.
+
+\ifestesa
+I dati completi sono nella \cref{tab:exp02-ntfisso}, con accanto
+(\cref{tab:exp02-smorzamento}) il rapporto $\dt/\dS^2$ e lo
+smorzamento previsto. Il confronto è qualitativo: il fattore $g$ è
+calcolato a coefficienti congelati nello strike e per la sola frequenza
+più alta, mentre l'errore misurato è un massimo su un intervallo.
+L'andamento però coincide: finché $|g_{\text{CN}}|^{N_t-1}$ è
+trascurabile ($N_S \le 201$) Crank-Nicolson è accurato quanto con
+Rannacher; quando sale a $10^{-3}$ e oltre l'errore esplode.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Call, errore massimo sul Gamma in $[E/2, 3E/2]$ con $N_t = 51$ fisso (exp02, parte 2).}
+    \label{tab:exp02-ntfisso}
+    \input{tabelle/exp02-gamma-ntfisso}
+\end{table}
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Rapporto $\dt/\dS^2$ e smorzamento previsto per la frequenza più alta nello strike, con $N_t = 51$.}
+    \label{tab:exp02-smorzamento}
+    \input{tabelle/exp02-smorzamento}
+\end{table}
+\fi
+
+Se invece $\dt$ si dimezza insieme a $\dS$ ($N_t - 1 = (N_S - 1)/4$),
+le oscillazioni si smorzano e Delta e Gamma convergono per tutti gli
+schemi, con ordine~2 per Crank-Nicolson (\cref{tab:ordini}).
+
+\ifestesa
+Le \cref{tab:exp02-delta-prop,tab:exp02-gamma-prop} riportano i dati.
+L'implicito converge con ordine~1, perché con $\dt \propto \dS$
+l'errore in tempo domina. Rannacher costa a Crank-Nicolson un errore
+leggermente più grande (circa il $5\%$ sul Delta e il $17\%$ sul
+Gamma), ma lo stesso ordine.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Call, errore massimo sul Delta in $[E/2, 3E/2]$ con $N_t - 1 = (N_S - 1)/4$ (exp02, parte 3).}
+    \label{tab:exp02-delta-prop}
+    \input{tabelle/exp02-delta-prop}
+\end{table}
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Call, errore massimo sul Gamma in $[E/2, 3E/2]$ con $N_t - 1 = (N_S - 1)/4$ (exp02, parte 3).}
+    \label{tab:exp02-gamma-prop}
+    \input{tabelle/exp02-gamma-prop}
+\end{table}
+\fi
+
+\subsection{Opzione binaria}
+\label{sec:binaria}
+
+Con il payoff discontinuo le oscillazioni di Crank-Nicolson compaiono già
+sul prezzo (\cref{fig:binaria}). Con $N_t = 51$ fisso, l'errore massimo
+sul prezzo cresce da $8{,}3 \cdot 10^{-5}$ ($N_S = 201$) a $0{,}25$
+($N_S = 3201$), su un'opzione che vale al massimo $1$. Quello sul Delta
+arriva a $2$, mentre il Delta esatto non supera $0{,}013$. Con Rannacher
+gli stessi errori sono $2 \cdot 10^{-5}$ e $10^{-6}$. Nello strike le
+oscillazioni quasi si annullano, quindi l'errore nel solo $S_0 = E$ non
+le rivela.
+
+Conta anche il valore del payoff nel nodo dello strike. Con $1/2$
+Crank-Nicolson con Rannacher ha ordine~2 (\cref{tab:ordini}). Con $0$
+tutti gli schemi scendono all'ordine~1 in $S$, con rapporti $2{,}00$, e
+con $N_S = 1601$ l'errore in $S_0$ è circa $1200$ volte più grande
+($1{,}6 \cdot 10^{-3}$ contro $1{,}3 \cdot 10^{-6}$).
+
+\ifestesa
+I dati del raffinamento a $N_t = 51$ fisso sono nelle
+\cref{tab:exp03-prezzo,tab:exp03-delta} e nella
+\cref{fig:exp03-raffinamento}. Come per il Gamma della call,
+Crank-Nicolson puro è accurato finché la griglia in $S$ è grossolana
+($N_S \le 201$), peggiora già con $N_S = 401$ (sul Delta è $20$ volte
+peggio che con Rannacher) ed esplode dopo. L'implicito resta fermo al suo errore
+in tempo ($1{,}6 \cdot 10^{-3}$ sul prezzo). Con Rannacher l'errore sul
+prezzo si ferma a circa $2 \cdot 10^{-5}$: con $N_t = 51$ è il suo
+errore in tempo.
+
+Il confronto fra i valori del payoff nel nodo è nella
+\cref{tab:exp03-nodo}. Che l'ordine~1 col valore~$0$ valga per tutti
+e tre gli schemi l'ho verificato con una prova preliminare, fuori da
+\texttt{exp03\_binaria.m}, che nella parte~3 confronta i due valori
+solo per Crank-Nicolson con Rannacher. L'implicito con il nodo a $1/2$
+ha rapporti che scendono da $2{,}9$ verso $2$: con $\dt \propto \dS$
+il suo errore in tempo prende il sopravvento.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Binaria, errore massimo sul prezzo in $[E/2, 3E/2]$ con $N_t = 51$ fisso (exp03, parte 2).}
+    \label{tab:exp03-prezzo}
+    \input{tabelle/exp03-prezzo-ntfisso}
+\end{table}
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Binaria, errore massimo sul Delta in $[E/2, 3E/2]$ con $N_t = 51$ fisso (exp03, parte 2).}
+    \label{tab:exp03-delta}
+    \input{tabelle/exp03-delta-ntfisso}
+\end{table}
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Binaria, errore in $S_0 = E$ con $N_t - 1 = (N_S - 1)/4$, per due valori del payoff nel nodo dello strike (exp03, parte 3). Le colonne CN + R usano Rannacher.}
+    \label{tab:exp03-nodo}
+    \input{tabelle/exp03-nodo}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.6\textwidth]{exp03_raffinamento}
+    \caption{Binaria, errore massimo sul prezzo a $N_t = 51$ fisso.}
+    \label{fig:exp03-raffinamento}
+\end{figure}
+\fi
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.9\textwidth]{exp03_profili}
+    \caption{Opzione binaria vicino allo strike ($N_S = 1601$,
+        $N_t = 51$): prezzo (sopra) e Delta (sotto).}
+    \label{fig:binaria}
+\end{figure}
+
+\subsection{Quanti passi di Rannacher}
+\label{sec:rannacher}
+
+Il numero $n_R$ di passi sostituiti da due mezzi passi impliciti è stato
+scelto con un esperimento a parte (exp05), nel regime critico
+$N_S = 1601$, $N_t = 51$, su call e binaria. Senza Rannacher ($n_R = 0$)
+l'errore sul Gamma è dell'ordine dell'unità. Un solo passo basta a
+rimettere a posto il prezzo, ma non il Gamma: quello della binaria ha
+ancora un errore di $2{,}1 \cdot 10^{-4}$. Con $n_R = 2$ l'errore sul
+Gamma scende a $2{,}0 \cdot 10^{-6}$ (call) e $1{,}1 \cdot 10^{-7}$
+(binaria), il minimo fra i valori provati. Oltre, ogni mezzo passo
+implicito in più aggiunge un errore di ordine~1, e con $n_R = 8$ l'errore
+sul Gamma è $4{,}7$ (call) e $6$ (binaria) volte più grande. Con $\dt \propto \dS$, invece,
+$n_R$ non cambia l'ordine: i rapporti sono $4{,}00$ per ogni valore.
+
+\ifestesa
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.6\textwidth]{exp05_rannacher}
+    \caption{Errore massimo sul Gamma in funzione di $n_R$
+        ($N_S = 1601$, $N_t = 51$).}
+    \label{fig:rannacher}
+\end{figure}
+
+C'è un compromesso (\cref{tab:exp05-regime}). Sul prezzo di call e
+binaria e sul Delta della call l'errore minimo si ha con $n_R = 1$ (per
+esempio, sul prezzo della call, $2{,}8 \cdot 10^{-4}$ contro
+$6{,}2 \cdot 10^{-4}$ con $n_R = 2$), perché i passi impliciti
+aggiungono errore in tempo. Sul Gamma, e sul Delta della binaria, un
+passo non basta invece a smorzare il dente di sega: con $n_R = 2$
+l'errore sul Gamma è $39$ volte più piccolo per la call e $2000$ per la
+binaria. Poiché il progetto riguarda soprattutto il Gamma, si è scelto
+$n_R = 2$.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Errore massimo su $[E/2, 3E/2]$ in funzione di $n_R$, con $N_S = 1601$ e $N_t = 51$ (exp05, parte 1).}
+    \label{tab:exp05-regime}
+    \input{tabelle/exp05-regime}
+\end{table}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Binaria, errore in $S_0 = E$ con $N_t - 1 = (N_S - 1)/4$, per vari $n_R$ (exp05, parte 2).}
+    \label{tab:exp05-ordine}
+    \resizebox{\textwidth}{!}{\input{tabelle/exp05-ordine}}
+\end{table}
+\fi
+
+\subsection{Efficienza}
+\label{sec:efficienza}
+
+Per confrontare l'efficienza non si fissa a priori il legame fra
+$N_t$ e $N_S$. Per ogni schema si provano tutte le combinazioni di
+$N_S \in \{101, \dots, 3201\}$ e $N_t \in \{26, \dots, 25601\}$
+(raddoppi) e si tiene la frontiera di Pareto: il minimo errore massimo
+su $[E/2, 3E/2]$ ottenibile entro un dato tempo (\cref{fig:efficienza}).
+Accanto al tempo, che dipende dalla macchina, si riporta il costo in
+nodi-passo $N_S (N_t - 1)$, che non ne dipende. I tempi vanno letti
+come ordini di grandezza: fra due esecuzioni sono cambiati anche di un
+fattore~$3$, mentre griglie e nodi-passo restano identici.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{exp04_efficienza}
+    \caption{Call: frontiera di Pareto dell'errore massimo su prezzo
+        (sinistra) e Gamma (destra) contro il tempo di calcolo. Le code
+        piatte sono l'errore in $S$ della griglia più fine provata.}
+    \label{fig:efficienza}
+\end{figure}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Costo minimo (nodi-passo) per raggiungere una tolleranza
+        sull'errore massimo, e tempo corrispondente (indicativo, a una
+        cifra). Con $N_t \le 25601$ l'implicito non arriva a
+        $3 \cdot 10^{-5}$ sul prezzo.}
+    \label{tab:efficienza}
+    \begin{tabular}{@{}llccc@{}}
+        \toprule
+        Errore & tol & Implicito & CN + R & Rapporto \\
+        \midrule
+        prezzo & $10^{-3}$
+            & $2{,}6 \cdot 10^{6}$ (0,4 s) & $4{,}0 \cdot 10^{4}$ (0,006 s) & 64 \\
+        prezzo & $10^{-4}$
+            & $8{,}2 \cdot 10^{7}$ (9 s) & $6{,}4 \cdot 10^{5}$ (0,05 s) & 128 \\
+        Gamma & $10^{-5}$
+            & $6{,}4 \cdot 10^{5}$ (0,1 s) & $2{,}0 \cdot 10^{4}$ (0,004 s) & 32 \\
+        Gamma & $10^{-6}$
+            & $2{,}0 \cdot 10^{7}$ (2 s) & $1{,}6 \cdot 10^{5}$ (0,01 s) & 128 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+A parità di errore Crank-Nicolson con Rannacher costa da $30$ a $130$
+volte meno dell'implicito (\cref{tab:efficienza}), e il vantaggio cresce
+con l'accuratezza richiesta: l'implicito deve far crescere $N_t$ come
+$N_S^2$, Crank-Nicolson solo come $N_S$. Sul prezzo con tolleranza
+$10^{-4}$ l'implicito richiede $25\,601$ passi temporali, Crank-Nicolson
+con Rannacher $201$.
+
+Sulla frontiera Crank-Nicolson puro non è molto peggiore: il suo costo
+minimo è uguale o doppio. Le sue griglie migliori, però, sono quelle con
+abbastanza passi da smorzare le oscillazioni, e vanno conosciute in
+anticipo. Con Rannacher la griglia migliore per il Gamma a $10^{-5}$ è
+$N_S = 801$, $N_t = 26$, proprio il regime in cui Crank-Nicolson puro
+fallisce (\cref{sec:greche}). Rannacher non rende lo schema più
+efficiente nel caso migliore, ma lo rende affidabile su ogni griglia.
+
+\ifestesa
+Le \cref{tab:exp04-prezzo,tab:exp04-gamma} danno, per ogni schema e
+tolleranza, la griglia di costo minimo. Nell'ultima esecuzione le
+griglie di tempo minimo coincidono tutte con queste. In un'esecuzione
+precedente ne differiva una (prezzo a $10^{-3}$, CN + R: $(1601, 51)$
+invece di $(801, 51)$), con tempi sotto il centesimo di secondo: è
+rumore del timer, ed è il motivo per cui si usano i nodi-passo.
+Il rapporto fra i tempi oscilla intorno a quello fra i nodi-passo, ma
+non in modo stabile: sul prezzo a $10^{-3}$ è stato $54$ in
+un'esecuzione e $69$ in un'altra, contro $64$; sul Gamma a $10^{-6}$
+$101$ e $155$, contro $128$. Dai tempi non si possono quindi ricavare
+effetti più fini del rapporto fra i nodi-passo.
+
+Dettagli della misura. Il tempo è il minimo su tre esecuzioni per i run
+sotto $0{,}5$ secondi, una sola esecuzione per quelli più lunghi. Per
+Crank-Nicolson $N_t$ arriva solo a $3201$: oltre, l'errore è già fermo a
+quello in $S$ e quei punti non entrerebbero nella frontiera. L'intero
+esperimento dura circa un minuto e un quarto.
+
+\begin{table}[htbp]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{3pt}
+    \caption{Call, errore massimo sul prezzo in $[E/2, 3E/2]$: griglia di costo minimo per ogni tolleranza, costo in nodi-passo e tempo in secondi (exp04).}
+    \label{tab:exp04-prezzo}
+    \input{tabelle/exp04-prezzo}
+\end{table}
+
+\begin{table}[htbp]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{3pt}
+    \caption{Call, errore massimo sul Gamma in $[E/2, 3E/2]$: griglia di costo minimo per ogni tolleranza, costo in nodi-passo e tempo in secondi (exp04).}
+    \label{tab:exp04-gamma}
+    \input{tabelle/exp04-gamma}
+\end{table}
+\fi
+
+\subsection{Stabilità dello schema esplicito}
+\label{sec:esplicito}
+
+Lo schema esplicito moltiplica a ogni passo per $B = I + \dt L$, ed è
+stabile se il raggio spettrale $\rho(B)$ non supera $1$, cioè se
+$\dt \le 2/|\lambda_{\min}(L)|$. In exp06 l'autovalore si calcola con
+\texttt{eig} sulla matrice dei nodi interni. La condizione locale nello
+strike, $x \le 1$ (\cref{sec:metodo}), è sbagliata di un fattore fra
+$14$ e $16$: con $N_S = 101$ basterebbero $58$ nodi in tempo, ne servono
+almeno $807$, e con $N_t = 60$ l'errore arriva a $10^{76}$. Il motivo è
+che il coefficiente di diffusione $\sigma^2 S^2/2$ è massimo vicino a
+$\Smax$, e l'autovettore di $\lambda_{\min}$ è concentrato lì. La stima
+su $\Smax$, $\sigma^2\Smax^2\dt/\dS^2 \le 1$, è un po' prudente: chiede
+dal $3$ al $12\%$ di passi in più del necessario, meno quando $N_S$
+cresce. Al limite di stabilità $N_t$ cresce come $N_S^2$, e a parità di
+$N_S$ l'esplicito impiega da qualche decina a più di cento volte il
+tempo di Crank-Nicolson con Rannacher (con $N_t - 1 = (N_S - 1)/4$), per un
+errore simile.
+
+\ifestesa
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{exp06_esplicito}
+    \caption{Schema esplicito, call, $N_S = 101$. A sinistra: errore
+        massimo e in $S_0$ contro $N_t$, con le tre soglie (nello strike,
+        stima su $\Smax$, esatta). A destra: errore di un run instabile
+        ($N_t = 780$) e autovettore di $\lambda_{\min}$, scalato sul
+        massimo dell'errore; sotto $S \approx 260$ la curva
+        dell'autovettore è al livello dell'arrotondamento.}
+    \label{fig:esplicito}
+\end{figure}
+
+\paragraph{Dove nasce l'instabilità.}
+Con $N_S = 101$ l'autovettore di $\lambda_{\min}$ ha il massimo in
+$S = 388$, e nello strike vale $2 \cdot 10^{-16}$ volte il massimo. In
+tutti i run instabili della \cref{tab:exp06-nt} l'errore massimo sta in $S = 388$, e da
+$S \approx 260$ in su coincide con l'autovettore (\cref{fig:esplicito},
+destra). Sotto, l'errore è quello normale di discretizzazione.
+
+\paragraph{Vicino alla soglia l'esplosione è lenta.}
+Il modo instabile parte dal livello dell'arrotondamento e cresce come
+$\rho(B)^{N_t - 1}$. Quando $\rho(B)$ è appena sopra $1$ non ha il tempo
+di diventare visibile: con $N_S = 101$ e $N_t = 800$ si ha
+$\rho(B) = 1{,}017$, ma l'errore massimo è quello di un run stabile
+(\cref{tab:exp06-nt}). Il primo $N_t$ con errore massimo sotto $1$ sta
+da $10$ a $14$ passi sotto la soglia esatta (\cref{tab:exp06-soglie}),
+una frazione che diminuisce con $N_S$. L'errore massimo non è monotono in
+$N_t$: è più grande intorno a $N_t = 350$, dove il prodotto fra il
+numero di passi e $\log\rho(B)$ è massimo.
+
+\paragraph{L'errore in $S_0$ nasconde l'esplosione.}
+Con $N_t = 750$ l'errore massimo è $1{,}5 \cdot 10^{37}$, ma l'errore in
+$S_0 = E$ è $2{,}25 \cdot 10^{-2}$, praticamente uguale a quello dei
+run stabili: il
+modo instabile nello strike è ancora trascurabile. È la stessa lezione
+della binaria (\cref{sec:binaria}): un solo punto non basta a giudicare
+uno schema.
+
+\paragraph{Costo.}
+Al limite di stabilità $\dt$ è proporzionale a $\dS^2$, quindi l'errore
+in tempo è trascurabile e resta quello in $S$, che scende di $4$ volte a
+ogni raddoppio di $N_S$ (\cref{tab:exp06-costo}). Crank-Nicolson con
+Rannacher e $N_t - 1 = (N_S - 1)/4$ ha un errore più grande del $17\%$,
+ma impiega da $17$ a $156$ volte meno tempo, e il rapporto cresce con
+$N_S$ (in un'esecuzione precedente: da $21$ a $193$). Un passo esplicito
+costa meno, perché non c'è un sistema da risolvere, ma con $N_S = 801$
+ne servono $56\,053$ contro $201$.
+
+\begin{table}[htbp]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \caption{Esplicito, call, $N_S = 101$: raggio spettrale di $B$,
+        crescita teorica, errore massimo sulla griglia, errore in $S_0$ e
+        nodo dell'errore massimo, al variare di $N_t$. Soglia esatta:
+        $N_t \ge 806{,}8$ (exp06, parte~1).}
+    \label{tab:exp06-nt}
+    \input{tabelle/exp06-nt}
+\end{table}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Esplicito, call: valore minimo di $N_t$ per la stabilità
+        secondo la condizione nello strike, la stima su $\Smax$ e il
+        raggio spettrale (esatta), e primo $N_t$ con errore massimo sulla
+        griglia sotto $1$, cercato per bisezione (exp06, parte~2).}
+    \label{tab:exp06-soglie}
+    \input{tabelle/exp06-soglie}
+\end{table}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Errore massimo su $[E/2, 3E/2]$ e tempo in secondi:
+        esplicito con il minimo $N_t$ stabile e Crank-Nicolson con
+        Rannacher con $N_t - 1 = (N_S - 1)/4$ (exp06, parte~2).}
+    \label{tab:exp06-costo}
+    \resizebox{\textwidth}{!}{\input{tabelle/exp06-costo}}
+\end{table}
+\fi

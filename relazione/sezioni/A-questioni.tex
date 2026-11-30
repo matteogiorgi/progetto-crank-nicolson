@@ -1,0 +1,48 @@
+% Solo versione estesa (incluso da main.tex dentro \ifestesa).
+% Elenco da aggiornare man mano: quando una questione si chiude, si
+% sposta nel diario (A-diario.tex) con l'esito.
+
+\section{Questioni aperte}
+\label{sec:questioni}
+
+\subsection{Esperimenti}
+
+\begin{itemize}
+    \item \textbf{Errore in tempo isolato in exp01.} Con $N_S = 4001$
+          l'errore in tempo di Crank-Nicolson con Rannacher raggiunge
+          quello in $S$ dopo tre punti. Si potrebbe misurare l'errore
+          rispetto a una soluzione numerica con lo stesso $N_S$ e $\dt$
+          molto piccolo.
+    \item \textbf{Estrapolazione di Richardson} (facoltativo): combinare
+          due soluzioni implicite, $2U_{\dt/2} - U_{\dt}$, per ottenere
+          l'ordine~2 senza Crank-Nicolson, e confrontarla con
+          Crank-Nicolson con Rannacher.
+    \item \textbf{Put americana o bermuda con Crank-Nicolson}
+          (facoltativo, previsto nel piano iniziale): verificare che
+          l'esercizio anticipato faccia perdere di nuovo l'ordine~2.
+\end{itemize}
+
+\subsection{Verifiche}
+
+\begin{itemize}
+    \item \textbf{Bibliografia}: controllare volume, numero e pagine di
+          tutte le voci citate, e il riferimento alle slide.
+    \item \textbf{Rannacher in letteratura}: verificare quanti passi
+          raccomanda la letteratura (per esempio Giles e Carter) e
+          confrontarlo con la scelta $n_R = 2$ di exp05.
+    \item \textbf{MATLAB}: il codice è stato provato solo su Octave~8.4.
+\end{itemize}
+
+\subsection{Relazione e presentazione}
+
+\begin{itemize}
+    \item Font più grandi nelle figure con tre pannelli affiancati
+          (profili del Gamma e della binaria): sulla pagina le scritte
+          sono piccole.
+    \item Riportare la versione finale (\texttt{finale.pdf}) a 6 pagine:
+          con le conclusioni è a 7. Possibili tagli: paragrafo
+          sull'esplicito e conclusioni più brevi nella sola versione
+          finale.
+    \item Aggiungere alla motivazione (\texttt{motivazione.md}) una frase
+          personale su cosa mi ha incuriosito.
+\end{itemize}

@@ -1,0 +1,80 @@
+% Relazione del progetto: Crank-Nicolson e greche per Black-Scholes.
+%
+% Due versioni dallo stesso sorgente, scelte con il flag \ifestesa:
+% - estesa (\estesatrue): versione di lavoro, registra tutto quello che e'
+%   stato fatto, errori compresi; nessun limite di pagine, ma deve restare
+%   consultabile (meno di 20-30 pagine);
+% - finale (\estesafalse): al massimo 6 pagine, bibliografia compresa.
+% Il materiale solo della versione estesa sta fra \ifestesa e \fi.
+% main.tex compilato da solo da' la versione estesa (relazione.pdf);
+% finale.tex definisce \versionefinale e include questo file, e da' la
+% versione finale (finale.pdf).
+%
+% Budget indicativo della versione finale (A4, 11pt):
+%   1. Introduzione              0,5 pp
+%   2. Metodo                    1,5 pp
+%   3. Implementazione e test    0,5 pp
+%   4. Risultati                 2,75 pp  (4-5 figure, 1-2 tabelle)
+%   5. Conclusioni               0,5 pp
+%   Bibliografia                 0,25 pp
+%
+% Compilazione (dalla cartella relazione/):  latexmk
+% (compila main.tex e finale.tex, vedi latexmkrc)
+% Le figure vengono da ../fig/: prima si lancia main.m del progetto.
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[italian]{babel}
+\usepackage{csquotes}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.5cm]{geometry}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[output-decimal-marker={,}]{siunitx}
+
+\usepackage[backend=biber,style=numeric,sorting=nyt,maxbibnames=3]{biblatex}
+\addbibresource{bibliografia.bib}
+
+\usepackage[hidelinks]{hyperref}
+\usepackage[italian,nameinlink]{cleveref}
+
+\graphicspath{{../fig/}}
+
+\newif\ifestesa
+% versione finale se compilato attraverso finale.tex, altrimenti estesa
+\ifdefined\versionefinale \estesafalse \else \estesatrue \fi
+
+% notazione ricorrente
+\newcommand{\dt}{\Delta t}
+\newcommand{\dS}{\Delta S}
+\newcommand{\Smax}{S_{\max}}
+
+\title{Crank-Nicolson e greche\\per l'equazione di Black-Scholes}
+\author{Matteo\\[2pt]\small Matematica finanziaria, prof.\ L.\,V.\ Ballestra}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\input{sezioni/01-introduzione}
+\input{sezioni/02-metodo}
+\input{sezioni/03-implementazione}
+\input{sezioni/04-risultati}
+\input{sezioni/05-conclusioni}
+
+\ifestesa
+\appendix
+\input{sezioni/A-origine}
+\input{sezioni/A-diario}
+\input{sezioni/A-questioni}
+\fi
+
+\printbibliography
+
+\end{document}
