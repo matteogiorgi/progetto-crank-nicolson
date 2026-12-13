@@ -67,15 +67,17 @@ MATLAB:  >> main
 Octave:  $ octave --no-gui main.m
 ```
 
-L'esecuzione completa dura circa due minuti e mezzo, quasi tutto per
-`exp04_efficienza` (molte griglie, tempi misurati più volte) e
-`exp06_esplicito` (run espliciti fino a 56 000 passi).
+L'esecuzione completa dura, con Octave, circa quattro minuti e mezzo:
+quasi tutto per `exp01_convergenza` (convergenza in tempo con
+`NS = 100001`), `exp04_efficienza` (molte griglie, tempi misurati più
+volte) e `exp06_esplicito` (run espliciti fino a 56 000 passi).
 
-Per aggiornare le tabelle della relazione si salva l'output e lo si
-passa a `genera_tabelle.py`, poi si compila:
+`main.m` salva anche tutto l'output in `relazione/output-main.txt` (con
+`diary`, riscrivendo il file a ogni esecuzione), sia da MATLAB sia da
+Octave. Per aggiornare le tabelle della relazione lo si passa a
+`genera_tabelle.py`, poi si compila:
 
 ```text
-$ octave --no-gui --quiet --no-init-file main.m > relazione/output-main.txt
 $ cd relazione
 $ python3 genera_tabelle.py output-main.txt tabelle
 $ latexmk

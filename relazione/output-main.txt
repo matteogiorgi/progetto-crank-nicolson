@@ -14,23 +14,23 @@ OK   Theta binaria                                      5.22e-08
 OK   Vega binaria                                       7.26e-08
 OK   implicito = laboratorio (NS=101, Nt=101), errore   9.77e-14
 OK   implicito = laboratorio (NS=101, Nt=101), S0       9.77e-14
-OK   implicito = laboratorio (NS=201, Nt=401), errore   5.93e-13
-OK   implicito = laboratorio (NS=201, Nt=401), S0       5.99e-13
-OK   thomas = backslash nel solutore (theta = 1)        5.12e-13
-OK   thomas = backslash nel solutore (theta = 0.5)      1.19e-12
+OK   implicito = laboratorio (NS=201, Nt=401), errore   5.86e-13
+OK   implicito = laboratorio (NS=201, Nt=401), S0       5.92e-13
+OK   thomas = backslash nel solutore (theta = 1)        5.68e-13
+OK   thomas = backslash nel solutore (theta = 0.5)      1.42e-12
 OK   CN + Rannacher: errore in S0 < 1e-3                5.86e-04
 OK   CN + Rannacher: errore < errore implicito / 10     1.72e-01
 Tutti i test superati.
 
-Errore in S0 contro dt (NS = 4001)
+Errore in S0 contro dt (NS = 100001)
     Nt | implicito                | Crank-Nicolson           | CN + Rannacher          
        |      errore     rapporto |      errore     rapporto |      errore     rapporto
-    26 |   6.783e-02              |   1.186e-01              |   2.112e-03             
-    51 |   3.398e-02         2.00 |   5.646e-02         2.10 |   5.392e-04         3.92
-   101 |   1.701e-02         2.00 |   2.393e-02         2.36 |   1.464e-04         3.68
-   201 |   8.515e-03         2.00 |   6.156e-03         3.89 |   4.819e-05         3.04
-   401 |   4.266e-03         2.00 |   2.267e-04        27.16 |   2.365e-05         2.04
-   801 |   2.141e-03         1.99 |   1.485e-05        15.26 |   1.751e-05         1.35
+    26 |   6.782e-02              |   1.203e-01              |   2.096e-03             
+    51 |   3.396e-02         2.00 |   5.968e-02         2.02 |   5.238e-04         4.00
+   101 |   1.699e-02         2.00 |   2.987e-02         2.00 |   1.309e-04         4.00
+   201 |   8.500e-03         2.00 |   1.493e-02         2.00 |   3.274e-05         4.00
+   401 |   4.251e-03         2.00 |   7.435e-03         2.01 |   8.194e-06         4.00
+   801 |   2.126e-03         2.00 |   3.655e-03         2.03 |   2.057e-06         3.98
 
 Errore in S0 contro dS (Nt = 2001)
     NS | implicito                | Crank-Nicolson           | CN + Rannacher          
@@ -105,29 +105,29 @@ Errore in S0 = E, Nt - 1 = (NS - 1)/4
 
 Errore sul prezzo <= tol: griglia di tempo minimo
      tol | implicito                          | Crank-Nicolson                     | CN + Rannacher                    
-   1e-03 |    0.414 s (801, 3201)    2.56e+06 |    0.013 s (801, 101)     8.01e+04 |    0.006 s (801, 51)      4.00e+04
-   3e-04 |    1.574 s (3201, 6401)   2.05e+07 |    0.029 s (1601, 201)    3.20e+05 |    0.014 s (1601, 101)    1.60e+05
-   1e-04 |    9.086 s (3201, 25601)  8.19e+07 |    0.111 s (1601, 401)    6.40e+05 |    0.046 s (3201, 201)    6.40e+05
-   3e-05 | -                                  |    0.580 s (3201, 801)    2.56e+06 |    0.173 s (3201, 801)    2.56e+06
+   1e-03 |    0.083 s (801, 3201)    2.56e+06 |    0.003 s (801, 101)     8.01e+04 |    0.002 s (801, 51)      4.00e+04
+   3e-04 |    0.592 s (1601, 12801)  2.05e+07 |    0.009 s (1601, 201)    3.20e+05 |    0.005 s (1601, 101)    1.60e+05
+   1e-04 |    2.402 s (3201, 25601)  8.19e+07 |    0.018 s (1601, 401)    6.40e+05 |    0.018 s (3201, 201)    6.40e+05
+   3e-05 | -                                  |    0.073 s (3201, 801)    2.56e+06 |    0.072 s (3201, 801)    2.56e+06
 
 Errore sul prezzo <= tol: griglia di costo minimo
      tol | implicito                          | Crank-Nicolson                     | CN + Rannacher                    
-   1e-03 |    0.414 s (801, 3201)    2.56e+06 |    0.013 s (801, 101)     8.01e+04 |    0.006 s (801, 51)      4.00e+04
-   3e-04 |    1.574 s (3201, 6401)   2.05e+07 |    0.029 s (1601, 201)    3.20e+05 |    0.014 s (1601, 101)    1.60e+05
-   1e-04 |    9.086 s (3201, 25601)  8.19e+07 |    0.111 s (1601, 401)    6.40e+05 |    0.046 s (3201, 201)    6.40e+05
-   3e-05 | -                                  |    0.580 s (3201, 801)    2.56e+06 |    0.173 s (3201, 801)    2.56e+06
+   1e-03 |    0.083 s (801, 3201)    2.56e+06 |    0.003 s (801, 101)     8.01e+04 |    0.002 s (801, 51)      4.00e+04
+   3e-04 |    0.780 s (3201, 6401)   2.05e+07 |    0.009 s (1601, 201)    3.20e+05 |    0.005 s (1601, 101)    1.60e+05
+   1e-04 |    2.402 s (3201, 25601)  8.19e+07 |    0.018 s (1601, 401)    6.40e+05 |    0.018 s (3201, 201)    6.40e+05
+   3e-05 | -                                  |    0.073 s (3201, 801)    2.56e+06 |    0.072 s (3201, 801)    2.56e+06
 
 Errore sul Gamma <= tol: griglia di tempo minimo
      tol | implicito                          | Crank-Nicolson                     | CN + Rannacher                    
-   1e-05 |    0.100 s (801, 801)     6.41e+05 |    0.009 s (401, 101)     4.01e+04 |    0.004 s (801, 26)      2.00e+04
-   1e-06 |    2.164 s (1601, 12801)  2.05e+07 |    0.020 s (801, 201)     1.60e+05 |    0.014 s (1601, 101)    1.60e+05
-   1e-07 | -                                  |    0.580 s (3201, 801)    2.56e+06 |    0.102 s (3201, 401)    1.28e+06
+   1e-05 |    0.022 s (401, 1601)    6.42e+05 |    0.001 s (401, 101)     4.01e+04 |    0.001 s (801, 26)      2.00e+04
+   1e-06 |    0.592 s (1601, 12801)  2.05e+07 |    0.005 s (801, 201)     1.60e+05 |    0.005 s (1601, 101)    1.60e+05
+   1e-07 | -                                  |    0.073 s (3201, 801)    2.56e+06 |    0.040 s (3201, 401)    1.28e+06
 
 Errore sul Gamma <= tol: griglia di costo minimo
      tol | implicito                          | Crank-Nicolson                     | CN + Rannacher                    
-   1e-05 |    0.100 s (801, 801)     6.41e+05 |    0.009 s (401, 101)     4.01e+04 |    0.004 s (801, 26)      2.00e+04
-   1e-06 |    2.164 s (1601, 12801)  2.05e+07 |    0.020 s (801, 201)     1.60e+05 |    0.014 s (1601, 101)    1.60e+05
-   1e-07 | -                                  |    0.580 s (3201, 801)    2.56e+06 |    0.102 s (3201, 401)    1.28e+06
+   1e-05 |    0.039 s (801, 801)     6.41e+05 |    0.001 s (401, 101)     4.01e+04 |    0.001 s (801, 26)      2.00e+04
+   1e-06 |    0.592 s (1601, 12801)  2.05e+07 |    0.005 s (801, 201)     1.60e+05 |    0.005 s (1601, 101)    1.60e+05
+   1e-07 | -                                  |    0.073 s (3201, 801)    2.56e+06 |    0.040 s (3201, 401)    1.28e+06
 
 call, NS = 1601, Nt = 51: errore massimo su [E/2, 3E/2]
     nR       prezzo        Delta        Gamma
@@ -175,7 +175,7 @@ Esplicito, call, NS = 101: soglie su Nt
    900   0.999929    9.384e-01    2.323e-02    2.292e-02         96
   1000   0.999936    9.384e-01    2.341e-02    2.311e-02         96
 
-Autovettore di lambda_min: massimo in S = 388, modulo relativo in S = E: 2.0e-16
+Autovettore di lambda_min: massimo in S = 388, modulo relativo in S = E: 2.3e-16
 
 Esplicito, call: soglie su Nt (stabile se Nt >= soglia)
     NS     strike       Smax     esatta  err.max<1  esatta/Smax esatta/strike
@@ -186,7 +186,7 @@ Esplicito, call: soglie su Nt (stabile se Nt >= soglia)
 
 Esplicito al limite di stabilita' e CN + Rannacher (nR = 2), errore massimo su [E/2, 3E/2]
     NS |       Nt      errore     tempo |       Nt      errore     tempo
-   101 |      807   2.302e-02    0.0366 |       26   2.704e-02    0.0021
-   201 |     3361   5.763e-03    0.2166 |       51   6.755e-03    0.0047
-   401 |    13790   1.443e-03    1.0362 |      101   1.688e-03    0.0106
-   801 |    56053   3.612e-04    3.8170 |      201   4.220e-04    0.0244
+   101 |      807   2.302e-02    0.0021 |       26   2.704e-02    0.0003
+   201 |     3361   5.763e-03    0.0104 |       51   6.755e-03    0.0011
+   401 |    13790   1.443e-03    0.0563 |      101   1.688e-03    0.0021
+   801 |    56053   3.612e-04    0.3028 |      201   4.220e-04    0.0054

@@ -18,7 +18,7 @@ function exp01_convergenza()
     ns = numel(schemi);
 
     %% Parte 1: convergenza in tempo
-    NS = 4001;  % dS = 0.1
+    NS = 100001;  % dS = 0.004
     NtV = [26, 51, 101, 201, 401, 801];
     eT = zeros(numel(NtV), ns);
     for j = 1:numel(NtV)

@@ -3,11 +3,10 @@
 
 Uso, dalla cartella relazione/:
 
-    octave --no-gui --quiet --no-init-file ../main.m > output-main.txt
     python3 genera_tabelle.py output-main.txt tabelle
 
-(il primo comando va lanciato dalla radice del progetto, oppure con il
-percorso di main.m). Scrive un file .tex per tabella nella cartella di
+dopo aver eseguito main.m (MATLAB o Octave), che scrive output-main.txt
+con diary. Scrive un file .tex per tabella nella cartella di
 destinazione; la relazione li include con \\input{tabelle/...}. La data
 nell'intestazione dei file e' quella di modifica del file di output.
 
@@ -238,7 +237,7 @@ def tabelle(righe):
     nR = lambda n: f"$n_R = {n.split('=')[1].strip()}$"
     return {
         "exp01-tempo": tabella_rapporti(
-            righe, "Errore in S0 contro dt (NS = 4001)", "$N_t$"
+            righe, "Errore in S0 contro dt (NS = 100001)", "$N_t$"
         ),
         "exp01-spazio": tabella_rapporti(
             righe, "Errore in S0 contro dS (Nt = 2001)", "$N_S$"
