@@ -1,0 +1,323 @@
+\chapter{Convergenza, greche e opzione binaria}
+\label{cap:risultati}
+
+In questo capitolo:
+\begin{itemize}
+  \item misuriamo gli ordini di convergenza in tempo e in $S$
+        (\file{exp01});
+  \item guardiamo Delta e Gamma calcolati sulla griglia, e vediamo le
+        oscillazioni di Crank--Nicolson crescere raffinando
+        (\file{exp02});
+  \item con l'opzione binaria vediamo le oscillazioni arrivare al prezzo
+        (\file{exp03}).
+\end{itemize}
+
+Tutti e tre gli esperimenti confrontano gli stessi tre schemi:
+implicito, Crank--Nicolson e Crank--Nicolson con Rannacher ($n_R = 2$).
+
+% =====================================================================
+\section{Ordine di convergenza (\texttt{exp01})}
+\label{sec:convergenza}
+% =====================================================================
+
+\file{exp01_convergenza.m} è la versione $\theta$ di
+\file{convergenzafd.m} del laboratorio, sulla call del problema test.
+Ha due parti, che separano i due errori come nella \cref{sec:separare}:
+\begin{itemize}
+  \item \textbf{in tempo}: $N_S = 100\,001$ fisso ($\dS = 0{,}004$),
+        $N_t = 26, 51, \dots, 801$;
+  \item \textbf{in $S$}: $N_t = 2001$ fisso, $N_S = 101, \dots, 801$.
+\end{itemize}
+La misura è l'errore in $S_0 = E$. Le attese vengono dalla formula
+$\text{errore} \approx C_S\dS^2 + C_t\dt^p$ (\cref{sec:troncamento}):
+con $\dS$ fisso e piccolo resta il termine in tempo, e i rapporti
+dovrebbero essere $2$ per l'implicito ($p = 1$) e $4$ per
+Crank--Nicolson ($p = 2$).\mf[confronto]{4.8.2}{77} Nell'esempio del corso,
+raddoppiando sia $N_S$ sia $N_t$, l'implicito riduce l'errore di
+circa $2{,}3$ volte e Crank--Nicolson di circa~$4$.
+
+\begin{esempio}[convergenza in tempo]
+\file{exp01}, parte 1: errore in $S_0$ con $N_S = 100\,001$ e $N_t$ che
+raddoppia.
+\begin{center}
+\small
+\tabella{exp01-tempo}
+\end{center}
+\end{esempio}
+
+\Needspace{12\baselineskip}
+\begin{itemize}
+  \item L'\textbf{implicito} ha ordine~$1$ esatto: rapporti $2{,}00$.
+  \item \textbf{Crank--Nicolson con Rannacher} ha ordine~$2$ su tutti i
+        punti: rapporti $4{,}00$, fino a un errore di
+        $2{,}1 \cdot 10^{-6}$.
+  \item \textbf{Crank--Nicolson puro} ha rapporti $2{,}0$: si comporta
+        come uno schema di ordine~$1$, ed è persino \emph{peggiore}
+        dell'implicito su tutte le griglie ($0{,}120$ contro $0{,}068$
+        con $N_t = 26$, $3{,}7 \cdot 10^{-3}$ contro
+        $2{,}1 \cdot 10^{-3}$ con $N_t = 801$). Con $N_t = 26$ Rannacher
+        ne riduce l'errore di un fattore $57$.
+\end{itemize}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.75\linewidth]{exp01_tempo}
+  \caption{Errore in $S_0$ contro $\dt$ con $N_S = 100\,001$. Le rette
+  nere hanno pendenza $1$ (tratteggiata) e $2$ (punteggiata).}
+\end{figure}
+
+\subsection{Perché Crank--Nicolson puro ha ordine 1 qui}
+
+\begin{richiamo}[fattore di amplificazione, dal \cref{cap:stabilita}]
+Su una componente che nel problema continuo decade come $e^{\lambda\tau}$
+($\lambda < 0$), un passo di Crank--Nicolson moltiplica per
+\[
+  R_{\text{CN}}(z) = \frac{1 + z/2}{1 - z/2}, \qquad z = \lambda\dt,
+\]
+che tende a $-1$ per $z \to -\infty$: le componenti rapide cambiano
+segno e quasi non si smorzano. Nello strike il caso peggiore è il dente
+di sega, con fattore $g_{\text{CN}} = (1 - x)/(1 + x)$ e
+$x = \sigma^2E^2\dt/\dS^2$.
+\end{richiamo}
+
+Con $\dS = 0{,}004$ il parametro $x = \sigma^2E^2\dt/\dS^2$ è enorme
+su tutte le griglie dell'esperimento, e lo smorzamento delle alte
+frequenze nello strike, $|g_{\text{CN}}|^{N_t - 1}$, resta vicino a $1$.
+Con la vecchia griglia, $N_S = 4001$, era diverso:
+
+\begin{esempio}[smorzamento sulle griglie di \file{exp01}]
+$|g_{\text{CN}}|^{N_t - 1}$, calcolato con la formula della
+\cref{sec:alte-frequenze} (non è nell'output di \file{main.m}).
+\begin{center}
+\small
+\begin{tabular}{@{}rcccccc@{}}
+  \toprule
+  $N_t$ & 26 & 51 & 101 & 201 & 401 & 801 \\
+  \midrule
+  $N_S = 4001$    & 0,99 & 0,95 & 0,80 & 0,41 & 0,029 & $7 \cdot 10^{-7}$ \\
+  $N_S = 100\,001$ & 1,00 & 1,00 & 1,00 & 1,00 & 0,99 & 0,98 \\
+  \bottomrule
+\end{tabular}
+\end{center}
+Con $N_S = 4001$ i rapporti di Crank--Nicolson puro erano $2{,}10$,
+$2{,}36$, $3{,}89$, $27$, $15$: ordine~$1$ finché le alte frequenze non
+erano smorzate, poi un salto quando lo smorzamento è diventato efficace
+($N_t = 401$, $801$). Con $N_S = 100\,001$ lo smorzamento non arriva mai,
+e resta l'ordine~$1$.
+\end{esempio}
+
+\begin{approfondimento}[una stima euristica dell'ordine 1]
+Sull'equazione del calore $V_\tau = \kappa V_{SS}$ un modo di frequenza
+$\xi$ ha $\lambda = -\kappa\xi^2$. Per $|z| = |\lambda|\dt \gg 1$,
+$|R_{\text{CN}}(z)| \approx 1 - 4/|z|$, quindi dopo $T/\dt$ passi il modo
+è moltiplicato per circa $\exp\bigl(-4T/(|\lambda|\dt^2)\bigr)$: i modi con
+$|\lambda| \gtrsim T/\dt^2$, cioè $\xi \gtrsim \xi_* \propto 1/\dt$,
+sopravvivono, mentre nella soluzione esatta sono spariti. Il payoff con
+un angolo ha coefficienti di Fourier che decadono come $1/\xi^2$, e la
+somma dei modi sopravvissuti nello strike è dell'ordine di
+$\int_{\xi_*}^{\infty}\xi^{-2}\,\dd\xi = 1/\xi_* \propto \dt$. Ne viene
+un errore proporzionale a $\dt$, purché la griglia rappresenti quelle
+frequenze ($\pi/\dS \gg \xi_*$, cioè $\dS$ abbastanza piccolo). È solo
+una stima di ordine di grandezza, ma spiega sia l'ordine~$1$ con
+$N_S = 100\,001$ sia il recupero con $N_S = 4001$, dove per $\dt$
+piccolo le frequenze pericolose escono dalla griglia.
+\end{approfondimento}
+
+\begin{attenzione}[``Crank--Nicolson ha ordine 2'']
+È vero solo per dati iniziali lisci, o dopo aver smorzato le alte
+frequenze. Con un payoff non liscio e una griglia fine in $S$,
+Crank--Nicolson puro può avere ordine~$1$ e un errore più grande
+dell'implicito. Con Rannacher l'ordine~$2$ c'è su ogni griglia provata.
+\end{attenzione}
+
+\subsection{Convergenza in \texorpdfstring{$S$}{S}}
+
+\begin{esempio}[convergenza in $S$]
+\file{exp01}, parte 2: errore in $S_0$ con $N_t = 2001$ e $N_S$ che
+raddoppia.
+\begin{center}
+\small
+\tabella{exp01-spazio}
+\end{center}
+Crank--Nicolson (con e senza Rannacher) ha rapporti $4{,}00$, come
+atteso dalle differenze centrate. L'implicito parte da $3{,}65$ e scende
+a $1{,}94$: anche con $2000$ passi temporali, sulle griglie fini in $S$
+domina il suo errore in tempo.
+\end{esempio}
+
+% =====================================================================
+\section{Le greche (\texttt{exp02})}
+\label{sec:greche}
+% =====================================================================
+
+\file{exp02_greche.m} calcola Delta e Gamma della call con
+\file{greche_griglia} e li confronta con le formule esatte\mf[formule]{3.10.2}{60}
+(\cref{cap:problema}). Ha tre parti.
+
+\begin{richiamo}[greche sulla griglia, dal \cref{cap:griglia}]
+Sulla griglia
+$\Delta_i = (U_{i+1} - U_{i-1})/(2\dS)$ e
+$\Gamma_i = (U_{i+1} - 2U_i + U_{i-1})/\dS^2$. Un dente di sega di
+ampiezza $\varepsilon$ sul prezzo diventa un errore $4\varepsilon/\dS^2$
+sul Gamma: con $\dS$ piccolo, un'oscillazione invisibile sul prezzo
+supera il Gamma esatto, che per la call non va oltre $0{,}0144$.
+\end{richiamo}
+
+\subsection{Il Gamma vicino allo strike}
+
+Con $N_S = 801$ e $N_t = 51$ (pochi passi temporali grandi, $x = 72$)
+il Gamma di Crank--Nicolson oscilla nello strike,\mf[figura]{4.8.3}{78} come
+nella figura del corso, fino a circa $0{,}2$,
+mentre il valore esatto non supera $0{,}0144$. Implicito e
+Crank--Nicolson con Rannacher seguono la curva esatta.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{exp02_profili}
+  \caption{Gamma della call per $0{,}7E \le S \le 1{,}3E$, con
+  $N_S = 801$ e $N_t = 51$. Tratteggiato il valore esatto.}
+\end{figure}
+
+\subsection{Raffinare in \texorpdfstring{$S$}{S} a \texorpdfstring{$N_t$}{Nt} fisso}
+
+È il risultato più netto del progetto. Si tiene $N_t = 51$ e si raffina
+solo in $S$: per uno schema ``normale'' l'errore dovrebbe scendere fino
+al pavimento dell'errore in tempo.
+
+\begin{esempio}[errore sul Gamma con $N_t = 51$]
+\file{exp02}, parte 2: errore massimo sul Gamma in $[E/2, 3E/2]$.
+\begin{center}
+\small
+\tabella{exp02-gamma-ntfisso}
+\end{center}
+\end{esempio}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.7\linewidth]{exp02_raffinamento}
+  \caption{Errore massimo sul Gamma con $N_t = 51$ fisso; da sinistra a
+  destra la griglia si raffina. Punteggiato il Gamma esatto nello
+  strike, come scala.}
+\end{figure}
+
+\begin{itemize}
+  \item L'errore di \textbf{Crank--Nicolson} \emph{cresce}: da
+        $1{,}4 \cdot 10^{-5}$ con $N_S = 201$ a $1{,}6$ con
+        $N_S = 1601$, più di cento volte il Gamma esatto. Lo smorzamento
+        previsto (\cref{sec:alte-frequenze}) passa da
+        $1{,}5 \cdot 10^{-10}$ a $0{,}71$ sulle stesse griglie, e segue
+        l'errore misurato.
+  \item Con \textbf{Rannacher} l'errore scende fino a
+        $2{,}0 \cdot 10^{-6}$.
+  \item L'\textbf{implicito} si ferma a circa $1{,}3 \cdot 10^{-4}$, il
+        suo errore in tempo con $50$ passi.
+\end{itemize}
+
+Il paradosso del \cref{cap:stabilita} in un'immagine: raffinare la
+griglia, cioè fare la cosa che di solito migliora il risultato, rende
+il Gamma di Crank--Nicolson del tutto sbagliato.
+
+\subsection{Raffinare con \texorpdfstring{$\dt \propto \dS$}{dt proporzionale a dS}}
+
+Se invece $\dt$ si dimezza insieme a $\dS$ ($N_t - 1 = (N_S - 1)/4$),
+$x \propto \dt/\dS^2$ raddoppia a ogni raddoppio, ma raddoppia anche il
+numero di passi. Per $x$ grande
+$|g_{\text{CN}}|^{N_t - 1} \approx e^{-2(N_t - 1)/x}$, e il rapporto
+$(N_t - 1)/x$ resta costante: lo smorzamento totale resta fra
+$4 \cdot 10^{-11}$ e $2 \cdot 10^{-10}$ su tutte le griglie (da
+$N_S = 101$ a $1601$), e le oscillazioni non si vedono.
+
+\begin{esempio}[Delta e Gamma con $N_t - 1 = (N_S - 1)/4$]
+\file{exp02}, parte 3: errore massimo su $[E/2, 3E/2]$.
+\begin{center}
+\small
+\tabella{exp02-delta-prop}
+
+\medskip
+\tabella{exp02-gamma-prop}
+\end{center}
+Tutti gli schemi convergono: Crank--Nicolson con ordine~$2$ (rapporti
+$4{,}00$ su Delta e Gamma), l'implicito con ordine~$1$, perché con
+$\dt \propto \dS$ domina il suo errore in tempo. Rannacher costa a
+Crank--Nicolson un errore un po' più grande (circa il $5\%$ sul Delta e
+il $17\%$ sul Gamma), ma lo stesso ordine.
+\end{esempio}
+
+% =====================================================================
+\section{L'opzione binaria (\texttt{exp03})}
+\label{sec:binaria}
+% =====================================================================
+
+Con il payoff discontinuo\mf[binarie]{3.3.2}{35} (la binaria paga $1$ se
+$S_T > E$, e nel nodo dello strike il payoff vale $1/2$,
+\cref{sec:binaria-nodo}) le alte frequenze sono ancora più forti, e le
+oscillazioni di Crank--Nicolson compaiono già sul prezzo, non solo sul
+Gamma. \file{exp03_binaria.m} ripete i primi due esperimenti delle
+greche sulla binaria, e aggiunge il confronto sul valore del payoff nel
+nodo dello strike (\cref{sec:binaria-nodo}).
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{exp03_profili}
+  \caption{Binaria vicino allo strike ($N_S = 1601$, $N_t = 51$): prezzo
+  (sopra) e Delta (sotto) dei tre schemi; tratteggiato il valore
+  esatto.}
+\end{figure}
+
+\begin{esempio}[raffinamento in $S$ con $N_t = 51$]
+\file{exp03}, parte 2: errore massimo su $[E/2, 3E/2]$ del prezzo e
+del Delta.
+\begin{center}
+\small
+\tabella{exp03-prezzo-ntfisso}
+
+\medskip
+\tabella{exp03-delta-ntfisso}
+\end{center}
+\end{esempio}
+
+\Needspace{11\baselineskip}
+\begin{itemize}
+  \item \textbf{Crank--Nicolson} è accurato finché la griglia è
+        grossolana ($N_S \le 201$), poi peggiora: con $N_S = 3201$
+        l'errore sul prezzo è $0{,}25$, su un'opzione che vale al
+        massimo~$1$, e quello sul Delta è quasi $2$, mentre il Delta
+        esatto non supera $0{,}013$.
+  \item Con \textbf{Rannacher} gli stessi errori sono
+        $2{,}2 \cdot 10^{-5}$ e $1{,}2 \cdot 10^{-6}$: con $N_t = 51$
+        è l'errore in tempo.
+  \item L'\textbf{implicito} resta fermo al suo errore in tempo,
+        $1{,}6 \cdot 10^{-3}$ sul prezzo.
+\end{itemize}
+
+\begin{attenzione}[le oscillazioni si annullano nello strike]
+Nello strike le oscillazioni della binaria quasi si annullano: l'errore
+nel solo $S_0 = E$ non le vede. È per questo che \file{exp03} misura
+l'errore massimo su $[E/2, 3E/2]$ nelle prime due parti.
+\end{attenzione}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.7\linewidth]{exp03_raffinamento}
+  \caption{Binaria, errore massimo sul prezzo con $N_t = 51$ fisso.}
+\end{figure}
+
+% =====================================================================
+\section*{Domande di verifica}
+\addcontentsline{toc}{section}{Domande di verifica}
+% =====================================================================
+
+\begin{enumerate}[label=\textbf{\thechapter.\arabic*}, leftmargin=2.6em]
+\item Nella convergenza in tempo, perché l'implicito ha rapporti
+      esattamente $2{,}00$ e Crank--Nicolson puro circa $2{,}0$, se i due
+      schemi hanno ordini diversi?
+\item Perché con $N_S = 4001$ Crank--Nicolson puro aveva rapporti $27$ e
+      $15$? Era un ordine più alto?
+\item Nell'esperimento a $N_t = 51$ fisso, perché l'errore
+      dell'implicito sul Gamma si ferma a circa $1{,}3 \cdot 10^{-4}$?
+\item Perché con $\dt \propto \dS$ le oscillazioni non si vedono, anche
+      se $x$ cresce? Calcolare come cambiano $x$ e il numero di passi a
+      ogni raddoppio.
+\item Con la binaria, perché l'errore in $S_0 = E$ non basta a vedere
+      le oscillazioni?
+\end{enumerate}

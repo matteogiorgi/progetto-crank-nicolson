@@ -1,0 +1,171 @@
+\chapter{Premessa}
+
+\section*{Di che cosa parla il progetto}
+
+Nel corso il prezzo di un'opzione europea è stato calcolato risolvendo
+l'equazione di Black--Scholes con le differenze finite e lo schema
+\emph{implicito} (codice di laboratorio \file{risolvifdthomas.m}). Lo
+schema è stabile, ma ha ordine~$1$ in $\dt$: per guadagnare
+accuratezza bisogna aumentare molto il numero di passi temporali.
+
+Il progetto si chiede se si può fare meglio con lo schema di
+\emph{Crank--Nicolson}, che ha lo stesso costo per passo e ordine~$2$
+in tempo, quanto meglio, e a quale costo. Il costo è un difetto: con
+un payoff non liscio, come quello di una call nello strike,
+Crank--Nicolson può produrre oscillazioni che non si smorzano, e che si
+vedono soprattutto sulle \emph{greche} (Delta e Gamma). Il rimedio
+studiato è lo \emph{smoothing di Rannacher}.
+
+Per confrontare gli schemi con un unico codice si usa il
+\emph{$\theta$-schema}, che li contiene tutti: esplicito ($\theta = 0$),
+implicito ($\theta = 1$) e Crank--Nicolson ($\theta = 1/2$). Il
+riferimento è sempre la formula esatta di Black--Scholes.
+
+\section*{Come è organizzata la dispensa}
+
+I capitoli seguono il percorso dal problema continuo ai risultati:
+
+\begin{enumerate}
+  \item il problema: equazione di Black--Scholes in $\tau = T - t$,
+        payoff, soluzione esatta e greche in forma chiusa;
+  \item la discretizzazione in $S$: griglia, condizioni al bordo,
+        operatore tridiagonale $L$, greche sulla griglia;
+  \item il $\theta$-schema in tempo e il solutore
+        \file{risolvi_theta.m}, parte per parte;
+  \item stabilità e smorzamento: il fattore di amplificazione, perché
+        Crank--Nicolson oscilla, la soglia dello schema esplicito
+        (esperimento \file{exp06});
+  \item lo smoothing di Rannacher e la scelta del numero di passi
+        (esperimento \file{exp05});
+  \item come si misura l'errore e come si stima l'ordine di
+        convergenza; i test automatici;
+  \item i risultati su convergenza, greche e opzione binaria
+        (esperimenti \file{exp01}, \file{exp02}, \file{exp03});
+  \item l'efficienza, cioè errore a parità di costo (esperimento
+        \file{exp04}), e le conclusioni.
+\end{enumerate}
+
+Ogni capitolo si chiude con alcune \emph{domande di verifica}, con le
+soluzioni in appendice. In appendice c'è anche un \emph{formulario}.
+
+Il codice non è ristampato per intero: è nei file del progetto, e la
+dispensa ne riporta solo le righe che servono a seguire la teoria. Lo
+spazio va invece ai \emph{richiami}: quando un argomento usa la teoria
+del corso o di un capitolo precedente, la si riprende lì, in breve, per
+poter leggere ogni capitolo senza tornare indietro.
+
+\section*{Dove riprendere la teoria del corso}
+
+I segnalini nel margine, come quello accanto a questo
+paragrafo,\mf[Crank--Nicolson]{4.8}{76} rimandano alla dispensa di Matematica finanziaria
+(\file{materiale_matefin/dispensa}): ``MF~4.8, p.\,76'' è la sezione~4.8,
+a pagina~76, e sotto, in corsivo, c'è l'argomento che vi si trova. Il
+segnalino sta sulla riga in cui l'argomento comincia nel testo. I
+numeri di pagina sono quelli della versione del 19~novembre~2026; gli
+argomenti del progetto sono quasi tutti nei capitoli~1 (metodi di
+Eulero e stabilità), 3 (Black--Scholes e greche) e~4 (differenze
+finite).
+
+\section*{Convenzioni grafiche}
+
+\begin{formula}
+Le formule più importanti, da ricordare, sono racchiuse in un riquadro
+come questo.
+\end{formula}
+
+\begin{codice}
+I riquadri viola dicono dove un argomento si trova nel codice: file,
+funzione, variabili. I nomi dei file sono relativi alla radice del
+progetto (\file{src/risolvi_theta.m}).
+\end{codice}
+
+\begin{esempio}
+Gli esempi numerici, quasi sempre risultati degli esperimenti del
+progetto, sono racchiusi in un riquadro grigio come questo.
+\end{esempio}
+
+\begin{approfondimento}
+I riquadri verdi contengono dimostrazioni, conti e stime euristiche che
+aiutano a capire, ma si possono saltare in prima lettura.
+\end{approfondimento}
+
+\begin{attenzione}
+I riquadri arancioni segnalano un errore facile da fare o una
+conclusione sbagliata da evitare.
+\end{attenzione}
+
+\begin{richiamo}
+I riquadri azzurri riprendono in breve un risultato del corso o di un
+capitolo precedente, nella forma in cui serve in quel punto.
+\end{richiamo}
+
+\section*{Notazioni}
+
+\begin{itemize}
+  \item $S$: prezzo del sottostante; $E$: strike; $T$: scadenza;
+        $r$: tasso privo di rischio; $q$: rendimento da dividendi
+        continuo; $\sigma$: volatilità; $g = r - q$.
+  \item $t$: tempo di calendario; $\tau = T - t$: tempo alla scadenza.
+        $V(S, \tau)$: prezzo dell'opzione come funzione di $S$ e $\tau$.
+  \item $N_S$, $N_t$: numero di \emph{nodi} in $S$ e in $\tau$ (i passi
+        temporali sono $N_t - 1$); $\dS = \Smax/(N_S - 1)$,
+        $\dt = T/(N_t - 1)$.
+  \item $U_i^k$: valore numerico nel nodo $S_i$ all'istante $\tau_k$;
+        $U^k$ il vettore di tutti i nodi. Gli indici partono da $1$,
+        come in MATLAB: $S_i = (i - 1)\dS$.
+  \item $N(x)$, $n(x)$: funzione di ripartizione e densità della
+        normale standard.
+  \item I numeri decimali usano la virgola nel testo ($0{,}05$) e il
+        punto nel codice (\texttt{0.05}).
+\end{itemize}
+
+\section*{Il progetto in breve}
+
+\Needspace{16\baselineskip}
+\begin{lstlisting}[language={}]
+main.m              punto di ingresso: test, poi esperimenti
+src/                funzioni, una per file
+  parametri.m         dati del problema test
+  bs_esatta.m         prezzo e greche esatte (call, put, binaria)
+  risolvi_theta.m     il solutore: theta-schema + Rannacher
+  thomas.m            algoritmo di Thomas
+  greche_griglia.m    Delta e Gamma dalla soluzione su griglia
+  errore_griglia.m    errore massimo e nel punto S0
+  stampa_tabella.m    tabella di errori e rapporti
+  salva_figura.m      salva una figura in fig/
+test/test_tutti.m   22 controlli di correttezza
+exp/exp01 ... exp06 un esperimento per file
+fig/                figure prodotte dagli esperimenti
+relazione/          relazione d'esame; tabelle/ generate dall'output
+dispensa/           questa dispensa
+\end{lstlisting}
+
+Tutto il calcolo passa da due funzioni: \file{risolvi_theta} (la
+soluzione numerica) e \file{bs_esatta} (il riferimento esatto). Gli
+esperimenti le chiamano su griglie diverse e confrontano i risultati.
+
+\section*{Come si esegue}
+
+Dalla radice del progetto, in MATLAB:
+\begin{lstlisting}
+>> main
+\end{lstlisting}
+oppure dal terminale \texttt{matlab -batch main}. Il codice gira anche
+su GNU Octave (\texttt{octave --no-gui main.m}), senza toolbox: la
+normale è scritta con \texttt{erfc}. \file{main.m} esegue prima i test
+(se uno fallisce si ferma), poi i sei esperimenti; le figure vanno in
+\file{fig/} e tutto l'output testuale, oltre che a schermo, in
+\file{relazione/output-main.txt}. Da lì \file{genera_tabelle.py}
+produce le tabelle in LaTeX, che questa dispensa include così come
+sono:
+\Needspace{4\baselineskip}
+\begin{lstlisting}[language={}]
+$ cd relazione && python3 genera_tabelle.py output-main.txt tabelle
+$ cd ../dispensa && make
+\end{lstlisting}
+
+Le tabelle e le figure riportano quindi sempre l'ultima esecuzione. I
+numeri citati nel testo sono presi dall'esecuzione con MATLAB del
+13~dicembre~2026. Gli errori degli esperimenti sono riproducibili
+(coincidono con quelli di Octave in tutte le cifre stampate); i tempi di
+calcolo no, e vanno letti come ordini di grandezza.

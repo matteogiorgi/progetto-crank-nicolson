@@ -1,0 +1,182 @@
+\chapter{Efficienza e conclusioni}
+\label{cap:efficienza}
+
+In questo capitolo:
+\begin{itemize}
+  \item confrontiamo gli schemi a parità di errore, scegliendo per
+        ciascuno le griglie più convenienti (\file{exp04});
+  \item tiriamo le conclusioni del progetto: che cosa si guadagna con
+        Crank--Nicolson, che cosa si rischia, quale schema usare.
+\end{itemize}
+
+% =====================================================================
+\section{Come si confronta l'efficienza}
+% =====================================================================
+
+\begin{richiamo}[come bilanciare i due errori, dal \cref{cap:theta}]
+Con $\text{errore} \approx C_S\dS^2 + C_t\dt^p$ conviene che i due
+termini siano dello stesso ordine. Per l'implicito ($p = 1$) serve
+$\dt \propto \dS^2$, cioè $N_t$ che cresce come $N_S^2$: è la regola
+del corso\mf[$N_S \times 2$, $N_t \times 4$]{4.7.3}{75} ``$N_S$ per~$2$, $N_t$ per~$4$''. Per
+Crank--Nicolson ($p = 2$) basta $\dt \propto \dS$, cioè $N_t$
+proporzionale a $N_S$.
+\end{richiamo}
+
+Dire che Crank--Nicolson ``è più accurato'' a parità di griglia non
+basta: due schemi diversi possono preferire griglie diverse. La
+domanda giusta è: \emph{per ottenere un certo errore, quanto costa
+ciascuno schema, se sceglie la griglia che gli conviene di più?}
+
+\file{exp04_efficienza.m} risponde così:
+\begin{enumerate}
+  \item per ogni schema prova tutte le combinazioni (a raddoppi) di
+        $N_S$ da $101$ a $3201$ e di $N_t$ da $26$ a $25\,601$,
+        misurando l'errore
+        massimo su $[E/2, 3E/2]$ di prezzo e Gamma e il tempo di
+        calcolo;
+  \item tiene la \emph{frontiera di Pareto}: ordinati i run per tempo
+        crescente, un run entra solo se ha errore minore di tutti quelli
+        più veloci;
+  \item per alcune tolleranze, stampa la griglia più economica che la
+        raggiunge.
+\end{enumerate}
+
+Il tempo dipende dalla macchina e varia da un'esecuzione all'altra. Per
+questo accanto al tempo si usa il \emph{costo in nodi-passo}
+$N_S(N_t - 1)$: ogni passo costa circa lo stesso per nodo in tutti gli
+schemi con $\theta > 0$, e il conteggio è riproducibile.
+
+\begin{codice}[\file{exp/exp04_efficienza.m}]
+Il tempo è misurato con \texttt{tic}/\texttt{toc} attorno all'intera
+chiamata a \file{risolvi_theta}: il minimo su tre ripetizioni per i run
+sotto mezzo secondo, una sola per quelli più lunghi (dove il rumore del
+timer è trascurabile). Per Crank--Nicolson $N_t$ si ferma a $3201$:
+oltre, l'errore è già fermo a quello in $S$ e quei punti non
+entrerebbero nella frontiera. \file{fronte(t, e)} calcola gli indici
+della frontiera; \file{stampa_tolleranze} sceglie la griglia per tempo
+minimo o per costo minimo.
+\end{codice}
+
+% =====================================================================
+\section{I risultati}
+% =====================================================================
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{exp04_efficienza}
+  \caption{Call: frontiera di Pareto dell'errore massimo su prezzo
+  (sinistra) e Gamma (destra) contro il tempo di calcolo. Le code piatte
+  sono l'errore in $S$ della griglia più fine provata.}
+\end{figure}
+
+\begin{esempio}[griglia di costo minimo per ogni tolleranza]
+\file{exp04}: per ogni schema e tolleranza, la griglia $(N_S, N_t)$ di
+costo minimo, il costo in nodi-passo e il tempo in secondi. Prima
+l'errore sul prezzo, poi quello sul Gamma.
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\tabella{exp04-prezzo}
+
+\medskip
+\tabella{exp04-gamma}
+\end{center}
+Un trattino indica che nessuna griglia provata raggiunge la tolleranza.
+\end{esempio}
+
+\paragraph{Il guadagno.} A parità di errore, Crank--Nicolson con
+Rannacher costa da $32$ a $128$ volte meno nodi-passo dell'implicito.
+Per un errore di $10^{-4}$ sul prezzo l'implicito usa $25\,600$ passi
+temporali ($N_t = 25\,601$) e circa $2{,}4$ secondi (con MATLAB),
+Crank--Nicolson con Rannacher $200$ passi e un paio di centesimi di
+secondo.
+
+\paragraph{Perché il vantaggio cresce con l'accuratezza.} Per un errore
+$\varepsilon$ serve $\dS \propto \varepsilon^{1/2}$, quindi
+$N_S \propto \varepsilon^{-1/2}$, in entrambi i casi. L'implicito deve
+però avere $N_t \propto N_S^2$, con costo $N_S N_t \propto
+\varepsilon^{-3/2}$; a Crank--Nicolson basta $N_t \propto N_S$, con
+costo $\propto \varepsilon^{-1}$. Il rapporto cresce come
+$\varepsilon^{-1/2}$: nei dati passa da $64$ a $128$ fra $10^{-3}$ e
+$10^{-4}$ sul prezzo (le griglie provate raddoppiano, e il rapporto si
+muove a scatti).
+
+\paragraph{Crank--Nicolson puro.} Sulla frontiera non è molto peggiore:
+il suo costo minimo è uguale o doppio di quello con Rannacher. Ma le sue
+griglie migliori sono quelle con abbastanza passi da smorzare le
+oscillazioni, e vanno conosciute in anticipo. Con Rannacher la griglia
+migliore per il Gamma a $10^{-5}$ è $N_S = 801$, $N_t = 26$: proprio il
+regime in cui Crank--Nicolson puro fallisce (\cref{sec:greche}).
+Rannacher non rende lo schema più efficiente nel caso migliore, ma lo
+rende \emph{affidabile} su ogni griglia.
+
+\begin{attenzione}[i tempi sono ordini di grandezza]
+Fra due esecuzioni i tempi sono cambiati anche di un fattore~$3$, e la
+griglia di tempo minimo può cambiare quando i tempi sono di pochi
+millesimi di secondo. Fra Octave e MATLAB i tempi differiscono di un
+fattore che va da circa $3$ a circa $20$. Le griglie di costo minimo e i nodi-passo,
+invece, sono identici in ogni esecuzione: le conclusioni si basano su
+quelli.
+\end{attenzione}
+
+% =====================================================================
+\section{Conclusioni}
+% =====================================================================
+
+\paragraph{Il guadagno.} Con lo smoothing di Rannacher, Crank--Nicolson
+ha ordine~$2$ in tempo e in $S$ sul prezzo, sul Delta e sul Gamma della
+call e sul prezzo della binaria, con lo stesso costo per passo
+dell'implicito. A parità di errore costa da $30$ a $130$ volte meno, e
+il vantaggio cresce con l'accuratezza richiesta.
+
+\paragraph{Il rischio.} Senza smoothing il vantaggio non è garantito.
+Con pochi passi temporali grandi rispetto a $\dS^2$, che è proprio il
+regime a cui spinge l'ordine~$2$, il dente di sega prodotto dal payoff
+nello strike non si smorza. Raffinando solo in $S$ l'errore sul Gamma
+della call \emph{cresce} fino a $1{,}6$; con la binaria le oscillazioni
+arrivano al prezzo ($0{,}25$) e al Delta ($2$); su una griglia in $S$
+molto fine Crank--Nicolson puro ha addirittura ordine~$1$ in tempo, con
+un errore più grande dell'implicito. L'errore nel solo $S_0 = E$ può
+non rivelare nulla: serve l'errore su un intervallo.
+
+\paragraph{Il rimedio.} Rannacher con $n_R = 2$ elimina le oscillazioni
+in tutti i casi provati, al costo di due sistemi in più. Un solo passo
+non basta per il Gamma, e più di due aggiungono errore. Per la binaria
+conta anche il payoff nel nodo dello strike: con $1/2$ l'ordine resta
+$2$, con $0$ scende a $1$.
+
+\paragraph{L'esplicito.} Non è un'alternativa. La sua soglia di
+stabilità è da $14$ a $16$ volte più severa di quella che si ricava
+nello strike, perché l'instabilità nasce vicino a $\Smax$; al limite
+di stabilità $N_t$ cresce come $N_S^2$.
+
+\begin{formula}[In pratica]
+Per prezzo e greche di opzioni europee con payoff non lisci, la scelta
+migliore fra quelle provate è Crank--Nicolson con due passi di
+Rannacher e una griglia in tempo molto più rada di quella in $S$: nelle
+griglie più economiche trovate $N_t$ è da $4$ a circa $30$ volte più
+piccolo di $N_S$.
+\end{formula}
+
+\Needspace{7\baselineskip}
+I risultati valgono per un solo insieme di parametri, su griglia
+uniforme e per opzioni europee. Restano aperte estensioni naturali:
+l'estrapolazione di Richardson sull'implicito ($2U_{\dt/2} - U_{\dt}$,
+ordine~$2$ senza Crank--Nicolson) e le opzioni americane o bermuda,\mf[americane]{5.1}{79}
+dove l'esercizio anticipato potrebbe far perdere di nuovo l'ordine~$2$.
+
+% =====================================================================
+\section*{Domande di verifica}
+\addcontentsline{toc}{section}{Domande di verifica}
+% =====================================================================
+
+\begin{enumerate}[label=\textbf{\thechapter.\arabic*}, leftmargin=2.6em]
+\item Perché \file{exp04} non fissa un legame fra $N_t$ e $N_S$, ma
+      prova tutte le combinazioni?
+\item Perché si usa il costo in nodi-passo invece del solo tempo di
+      calcolo?
+\item Se la tolleranza si riduce di $100$ volte, di quanto cresce, in
+      teoria, il costo dell'implicito? E quello di Crank--Nicolson?
+\item In che senso Rannacher ``non rende Crank--Nicolson più
+      efficiente, ma affidabile''?
+\end{enumerate}

@@ -1,0 +1,172 @@
+\chapter{Soluzioni delle domande di verifica}
+\label{app:soluzioni}
+
+\section*{Capitolo 1}
+
+\begin{enumerate}[label=\textbf{1.\arabic*}, leftmargin=2.6em]
+\item In $t$ la condizione nota è alla scadenza, e il problema va
+      risolto all'indietro. In $\tau = T - t$ il payoff diventa una
+      condizione iniziale e si avanza in $\tau$ come per un'equazione
+      ordinaria. Il prezzo di oggi ($t = 0$) si legge in $\tau = T$.
+\item Per $S$ molto grande la call sarà esercitata quasi certamente: vale
+      quanto un forward, cioè il sottostante (che rende $q$) meno il
+      valore attuale dello strike, $\Smax e^{-q\tau} - Ee^{-r\tau}$. La
+      binaria pagherà quasi certamente $1$, che oggi vale $e^{-r\tau}$.
+\item Con $S_0 = E$ il prezzo si legge proprio nel punto in cui il
+      payoff non è liscio: è il caso più difficile, e il più
+      informativo sugli schemi. Con un'opzione molto in the money $S_0$
+      sarebbe lontano dall'irregolarità, l'errore in $S_0$ più piccolo
+      e meno sensibile ai problemi vicino allo strike.
+\item Per avere un controllo indipendente dal solutore: la soluzione
+      numerica ha un suo errore di discretizzazione, e un disaccordo non
+      direbbe chi sbaglia. Le differenze centrate sulle formule di
+      prezzo hanno un errore $O(h^2)$ noto e piccolo, e non possono
+      contenere lo stesso errore di segno o di fattore delle formule
+      delle greche.
+\end{enumerate}
+
+\section*{Capitolo 2}
+
+\begin{enumerate}[label=\textbf{2.\arabic*}, leftmargin=2.6em]
+\item $i_E = (801 - 1)/4 + 1 = 201$. Con $N_S = 800$,
+      $\dS = 400/799$ e $E/\dS = 199{,}75$ non è intero: lo strike cade
+      fra due nodi.
+\item $\alpha_i + \gamma_i = \sigma^2S_i^2/\dS^2$ (i termini in $g$ si
+      cancellano), e sommando $\beta_i$ resta $-r$. Per un'opzione con
+      prezzo indipendente da $S$ l'equazione si riduce a
+      $V_\tau = -rV$: solo lo sconto, $V = ce^{-r\tau}$.
+\item $4 \cdot 10^{-4}/0{,}25^2 = 6{,}4 \cdot 10^{-3}$, circa metà del
+      Gamma esatto nello strike.
+\item Con $0$ nel nodo la griglia rappresenta una binaria con strike
+      spostato di circa $\dS/2$. Il prezzo dipende dallo strike in modo
+      liscio, quindi lo spostamento produce un errore proporzionale a
+      $\dS$. Con $1/2$, la media del payoff sulla cella, lo spostamento
+      è nullo.
+\end{enumerate}
+
+\section*{Capitolo 3}
+
+\begin{enumerate}[label=\textbf{3.\arabic*}, leftmargin=2.6em]
+\item $A = I - \frac{\dt}{2}L$, $B = I + \frac{\dt}{2}L$. $A$ è
+      tridiagonale come quella dell'implicito: un passo richiede un
+      prodotto $BU^k$ e un sistema tridiagonale, entrambi $O(N_S)$.
+\item La media pesata $\theta LV^{k+1} + (1 - \theta)LV^k$ differisce
+      dal valore nel punto medio di $(\theta - \frac12)\dt\,LV'$, cioè
+      di $(\theta - \frac12)\dt\,V''$ (perché $V' = LV$). Il rapporto
+      incrementale, centrato, non ha termini di ordine $\dt$. Sottraendo
+      resta $(\frac12 - \theta)\dt\,V''$.
+\item $U^{k+1}$ deve soddisfare la condizione al bordo all'istante
+      $\tau_{k+1}$. Usando $\tau_k$ si imporrebbe il bordo con un passo
+      di ritardo: un errore $O(\dt)$ al bordo, che per la call (bordo in
+      $\Smax$ dipendente da $\tau$) entra nella soluzione e
+      rovinerebbe l'ordine~$2$ di Crank--Nicolson.
+\item Perché per $\theta > 0$ la matrice è a dominanza diagonale stretta
+      (la differenza fra diagonale e fuori diagonale è
+      $1 + \theta\dt r$): l'eliminazione senza pivoting non incontra
+      divisori nulli o piccoli ed è stabile.
+\item Dimezzando $\dS$ si deve dividere $\dt$ per $4$: $N_t - 1$ passa
+      da $3200$ a $12\,800$, cioè $N_t = 12\,801$. È la griglia
+      $(1601, 12\,801)$ che \file{exp04} trova per l'implicito con
+      tolleranza $10^{-6}$ sul Gamma.
+\end{enumerate}
+
+\section*{Capitolo 4}
+
+\begin{enumerate}[label=\textbf{4.\arabic*}, leftmargin=2.6em]
+\item $R_{\text{CN}}(-0{,}1) = 0{,}95/1{,}05 = 0{,}90476$ contro
+      $e^{-0{,}1} = 0{,}90484$: quasi uguali. $R_{\text{CN}}(-100) =
+      -49/51 \approx -0{,}96$ contro $e^{-100} \approx 4 \cdot 10^{-44}$:
+      completamente diverso. Crank--Nicolson è accurato sulle componenti
+      lente e sbagliato su quelle rapide, che invece di sparire cambiano
+      segno a ogni passo.
+\item $\dS = 0{,}5$, $\dt = 0{,}02$, $x = 900 \cdot 0{,}02/0{,}25 = 72$.
+      Crank--Nicolson: $|g| = 71/73 \approx 0{,}973$, dopo $50$ passi
+      $\approx 0{,}25$: il dente di sega resta (è il valore della
+      tabella di \file{exp02}). Implicito: $g = 1/145$ già al primo
+      passo, cioè sparisce subito.
+\item L'instabilità viene dagli autovalori più negativi di $L$, prodotti
+      vicino a $\Smax$, dove il coefficiente di diffusione
+      $\frac12\sigma^2S^2$ è $(\Smax/E)^2 = 16$ volte quello nello
+      strike. La stima nello strike guarda il punto sbagliato.
+\item Il modo instabile parte dal livello dell'arrotondamento, circa
+      $10^{-16}$ relativo, e cresce come $\rho(B)^{N_t - 1} \approx
+      7{,}7 \cdot 10^{5}$: arriva a circa $10^{-10}$ relativo, ancora
+      invisibile accanto all'errore di discretizzazione.
+\item $N_t$ cresce come $N_S^2$: raddoppiando $N_S$ i passi si
+      quadruplicano, e il costo $N_S(N_t - 1)$ cresce di $8$ volte.
+\end{enumerate}
+
+\section*{Capitolo 5}
+
+\begin{enumerate}[label=\textbf{5.\arabic*}, leftmargin=2.6em]
+\item Perché i passi impliciti sono in numero fisso $n_R$: ciascuno ha
+      errore locale $O(\dt^2)$, e il totale $n_R \cdot O(\dt^2)$ è
+      ancora di ordine~$2$. Solo la costante cresce.
+\item Quattro mezzi passi impliciti: $(1/(1 + x))^4 = 101^{-4} \approx
+      10^{-8}$. Quattro passi di Crank--Nicolson:
+      $(99/101)^4 \approx 0{,}92$.
+\item Il prezzo tollera un'oscillazione residua piccola, e ogni passo
+      implicito aggiunge errore in tempo: per il prezzo conviene il
+      minimo indispensabile. Il Gamma invece amplifica il dente di sega
+      di $4/\dS^2$ ($64$ con $\dS = 0{,}25$): il residuo lasciato da un
+      solo passo si vede ancora, e serve il secondo.
+\item Con $\dt \propto \dS$ lo smorzamento di Crank--Nicolson resta
+      comunque intorno a $10^{-10}$, e nel solo nodo $S_0 = E$ le
+      oscillazioni della binaria quasi si annullano.
+\end{enumerate}
+
+\section*{Capitolo 6}
+
+\begin{enumerate}[label=\textbf{6.\arabic*}, leftmargin=2.6em]
+\item Rapporto $3{,}2 \cdot 10^{-4}/8{,}1 \cdot 10^{-5} \approx 3{,}95$,
+      $p \approx \log_2 3{,}95 \approx 1{,}98$: ordine~$2$.
+\item Perché l'errore in $S$ è un pavimento sotto il quale l'errore
+      totale non scende. Se la griglia non è abbastanza fine, quando
+      l'errore in tempo lo raggiunge i rapporti scendono verso $1$.
+\item Perché l'instabilità nasce vicino a $\Smax$: nello strike il modo
+      instabile è circa $10^{-16}$ volte il suo massimo, e l'errore in
+      $S_0$ sembra normale anche quando altrove è $10^{37}$.
+\item L'errore in $S$ è proporzionale a $\dS^2$, e $\dS$ passa da
+      $0{,}1$ a $0{,}004$, cioè si riduce di $25$ volte: $25^2 = 625$.
+\end{enumerate}
+
+\section*{Capitolo 7}
+
+\begin{enumerate}[label=\textbf{7.\arabic*}, leftmargin=2.6em]
+\item I rapporti misurano l'ordine \emph{osservato}. L'implicito ha
+      davvero ordine~$1$. Crank--Nicolson ha ordine~$2$ solo con dati
+      lisci; qui le alte frequenze del payoff non vengono smorzate
+      ($|g|^{N_t - 1} \approx 1$ su tutte le griglie) e lasciano un
+      errore che si comporta come $\dt$.
+\item No: era la fine del transitorio. Fra $N_t = 201$ e $801$ lo
+      smorzamento passava da $0{,}41$ a $7 \cdot 10^{-7}$, e l'errore
+      crollava perché le oscillazioni sparivano, non perché lo schema
+      avesse un ordine più alto.
+\item È il suo errore in tempo con $50$ passi: raffinare in $S$ non lo
+      riduce.
+\item A ogni raddoppio $x \propto \dt/\dS^2$ raddoppia, ma raddoppia
+      anche il numero di passi. Poiché
+      $|g_{\text{CN}}|^{N_t - 1} \approx e^{-2(N_t - 1)/x}$, lo
+      smorzamento resta costante, intorno a $10^{-10}$.
+\item Perché le oscillazioni intorno allo strike quasi si annullano
+      proprio nel nodo $S = E$; si vedono solo nei nodi vicini.
+\end{enumerate}
+
+\section*{Capitolo 8}
+
+\begin{enumerate}[label=\textbf{8.\arabic*}, leftmargin=2.6em]
+\item Perché ogni schema preferisce griglie diverse (l'implicito
+      $N_t \propto N_S^2$, Crank--Nicolson $N_t \propto N_S$): un
+      legame fisso favorirebbe uno dei due.
+\item Il tempo dipende dalla macchina e dal linguaggio e varia fra due
+      esecuzioni; i nodi-passo sono riproducibili, e il costo per nodo e
+      per passo è circa lo stesso per tutti gli schemi con $\theta > 0$.
+\item Implicito: costo $\propto \varepsilon^{-3/2}$, cioè $100^{3/2} =
+      1000$ volte. Crank--Nicolson: $\propto \varepsilon^{-1}$, cioè
+      $100$ volte.
+\item Il costo minimo di Crank--Nicolson puro è uguale o doppio di quello
+      con Rannacher, ma lo si ottiene solo sulle griglie con abbastanza
+      passi da smorzare le oscillazioni, che bisogna conoscere in
+      anticipo. Con Rannacher qualunque griglia dà un risultato
+      corretto, comprese le più economiche.
+\end{enumerate}

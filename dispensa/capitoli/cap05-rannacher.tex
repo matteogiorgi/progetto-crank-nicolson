@@ -1,0 +1,172 @@
+\chapter{Lo smoothing di Rannacher}
+\label{cap:rannacher}
+
+In questo capitolo:
+\begin{itemize}
+  \item descriviamo il rimedio di Rannacher alle oscillazioni di
+        Crank--Nicolson e come è realizzato nel codice;
+  \item vediamo perché non toglie l'ordine~$2$;
+  \item scegliamo il numero di passi da sostituire con l'esperimento
+        \file{exp05}.
+\end{itemize}
+
+% =====================================================================
+\section{L'idea}
+% =====================================================================
+
+\begin{richiamo}[smorzamento nello strike, dal \cref{cap:stabilita}]
+Il modo a dente di sega $(-1)^j$ nello strike è il più difficile da
+smorzare. Con
+\[
+  x = \frac{\sigma^2E^2\dt}{\dS^2}
+\]
+(il passo in tempo confrontato con il tempo di diffusione di una
+cella), un passo lo moltiplica per
+\[
+  g_{\text{imp}} = \frac{1}{1 + 2x}, \qquad
+  g_{\text{CN}} = \frac{1 - x}{1 + x},
+\]
+e dopo $N_t - 1$ passi resta moltiplicato per $|g|^{N_t - 1}$. Con $x$
+grande l'implicito lo cancella subito; Crank--Nicolson gli cambia segno
+a ogni passo e lo riduce di poco, perché $|g_{\text{CN}}|$ è vicino
+a~$1$.
+\end{richiamo}
+
+Le oscillazioni di Crank--Nicolson nascono tutte all'inizio, dal payoff
+non liscio (\cref{sec:alte-frequenze}). Dopo i primi passi la soluzione
+(esatta) è liscia, e Crank--Nicolson non ha più problemi. Basta quindi
+smorzare le alte frequenze \emph{all'inizio}, con uno schema che lo sa
+fare, e poi proseguire con Crank--Nicolson. L'idea è di Rannacher
+(1984), ed è il rimedio indicato anche nel corso.\mf[Rannacher]{4.8.3}{78}
+
+\begin{formula}[Smoothing di Rannacher]
+I primi $n_R$ passi di Crank--Nicolson si sostituiscono, ciascuno, con
+\emph{due mezzi passi impliciti} di ampiezza $\dt/2$. Gli altri
+$N_t - 1 - n_R$ passi sono di Crank--Nicolson. Nel progetto $n_R = 2$.
+\end{formula}
+
+Perché mezzi passi, e non passi interi?
+\begin{itemize}
+  \item La griglia temporale non cambia: dopo due mezzi passi si è di
+        nuovo in $\tau_{k+1}$, e il resto del calcolo è identico.
+  \item Due mezzi passi impliciti hanno un errore più piccolo di un
+        passo intero (la costante dell'errore si dimezza), e smorzano
+        di più: sul dente di sega nello strike il fattore è
+        $\bigl(1/(1 + x)\bigr)^2$ invece di $1/(1 + 2x)$.
+\end{itemize}
+
+Con $n_R = 2$ i mezzi passi impliciti sono quattro, e il dente di sega
+nello strike viene moltiplicato per $(1 + x)^{-4}$: con $x$ dell'ordine
+di $10^2$ o più, come nei casi difficili, è un fattore $10^{-8}$ o meno.
+Il costo aggiuntivo è di due soli sistemi tridiagonali in più.
+
+\begin{codice}[\file{src/risolvi_theta.m}]
+Le matrici del mezzo passo implicito si preparano una volta sola, con
+\file{prepara(G, 1, dt / 2)}; nel ciclo in tempo, per \file{k <= nRann},
+si chiama due volte \file{esegui}, con istanti d'arrivo
+\file{tau0 + dt / 2} e \file{tau0 + dt}
+(\cref{sec:risolvi-theta}). Con \file{nRann = 0}, il default, si ha
+Crank--Nicolson puro.
+\end{codice}
+
+% =====================================================================
+\section{Perché l'ordine resta 2}
+% =====================================================================
+
+Un passo implicito ha errore locale $O(\dt^2)$, mentre uno di
+Crank--Nicolson ha errore locale $O(\dt^3)$; sommati su $1/\dt$ passi
+danno, rispettivamente, ordine globale $1$ e $2$ (l'ordine
+globale\mf[ordine]{1.3.6}{10} è quello che si misura sull'intervallo intero,
+come nel teorema di convergenza dei metodi di Eulero). Ma i passi impliciti
+sono solo $n_R$, un numero \emph{fisso} che non cresce quando $\dt$
+diminuisce: il loro contributo totale è $n_R \cdot O(\dt^2)$, ancora di
+ordine~$2$. Rannacher non cambia l'ordine, cambia la costante, che
+cresce con $n_R$.
+
+C'è poi un aspetto più sottile: l'analisi dell'ordine di Crank--Nicolson
+richiede un dato iniziale liscio. Dopo i passi impliciti la soluzione
+numerica è ``liscia'' (le alte frequenze sono state smorzate), e
+Crank--Nicolson parte in condizioni in cui l'analisi vale. Per una
+trattazione rigorosa si veda M.~B.~Giles e R.~Carter, \emph{Convergence
+analysis of Crank--Nicolson and Rannacher time-marching}, Journal of
+Computational Finance, 2006 (è nella bibliografia della relazione).
+
+% =====================================================================
+\section{Quanti passi? L'esperimento \texttt{exp05}}
+\label{sec:quanti-passi}
+% =====================================================================
+
+\file{exp05_rannacher.m} prova $n_R = 0, 1, 2, 3, 4, 8$ in due
+situazioni: nel regime critico ($N_S = 1601$, $N_t = 51$, cioè
+$x \approx 290$), misurando l'errore massimo su $[E/2, 3E/2]$ di
+prezzo, Delta e Gamma per call e binaria; e con $\dt \propto \dS$, per
+vedere se $n_R$ cambia l'ordine.
+
+\begin{esempio}[regime critico]
+\file{exp05}, parte 1: errore massimo su $[E/2, 3E/2]$ con $N_S = 1601$
+e $N_t = 51$.
+\begin{center}
+\small
+\tabella{exp05-regime}
+\end{center}
+\end{esempio}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.62\linewidth]{exp05_rannacher}
+  \caption{Errore massimo sul Gamma in funzione di $n_R$, per call e
+  binaria ($N_S = 1601$, $N_t = 51$).}
+\end{figure}
+
+Si legge un compromesso.
+\begin{itemize}
+  \item \textbf{Senza Rannacher} ($n_R = 0$) l'errore sul Gamma è
+        dell'ordine dell'unità ($1{,}6$ per la call, $3{,}6$ per la
+        binaria), e quello sul prezzo della binaria è $0{,}11$.
+  \item \textbf{Un passo} ($n_R = 1$) rimette a posto il prezzo (è anzi
+        il valore con l'errore più piccolo sul prezzo), ma non il Gamma:
+        quello della binaria ha ancora un errore di $2{,}1 \cdot 10^{-4}$.
+  \item \textbf{Due passi} danno il Gamma migliore: $2{,}0 \cdot 10^{-6}$
+        per la call e $1{,}1 \cdot 10^{-7}$ per la binaria, cioè $39$ e
+        $2000$ volte meno che con un passo.
+  \item \textbf{Oltre}, ogni passo implicito in più aggiunge errore in
+        tempo: sul prezzo della call l'errore cresce di circa
+        $3{,}4 \cdot 10^{-4}$ per ogni passo
+        ($2{,}8$, $6{,}2$, $9{,}7$, $13{,}1 \cdot 10^{-4}$ per
+        $n_R = 1, \dots, 4$), proprio la crescita lineare in $n_R$
+        prevista dalla sezione precedente.
+\end{itemize}
+Poiché il progetto riguarda soprattutto il Gamma, si è scelto
+$n_R = 2$.
+
+\begin{esempio}[l'ordine non cambia]
+\file{exp05}, parte 2: binaria, errore in $S_0 = E$ con
+$N_t - 1 = (N_S - 1)/4$, per ogni $n_R$.
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\linewidth}{!}{\tabella{exp05-ordine}}
+\end{center}
+I rapporti sono $4{,}00$ per ogni $n_R$, anche $0$: con
+$\dt \propto \dS$ le alte frequenze vengono comunque smorzate
+(\cref{sec:greche}), e nel solo punto $S_0 = E$ le oscillazioni della
+binaria quasi si annullano (\cref{sec:binaria}). L'errore cresce di
+poco con $n_R$: è la costante che aumenta.
+\end{esempio}
+
+% =====================================================================
+\section*{Domande di verifica}
+\addcontentsline{toc}{section}{Domande di verifica}
+% =====================================================================
+
+\begin{enumerate}[label=\textbf{\thechapter.\arabic*}, leftmargin=2.6em]
+\item Perché sostituire i primi passi con passi impliciti non riduce
+      l'ordine globale a~$1$?
+\item Con $x = 100$, di quanto viene ridotto il dente di sega nello
+      strike da quattro mezzi passi impliciti? E da quattro passi di
+      Crank--Nicolson?
+\item Nella tabella del regime critico, perché $n_R = 1$ dà il prezzo
+      migliore ma non il Gamma migliore?
+\item Perché nella parte~2 di \file{exp05} anche $n_R = 0$ ha rapporti
+      $4{,}00$?
+\end{enumerate}

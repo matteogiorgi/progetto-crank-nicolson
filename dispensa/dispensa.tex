@@ -1,0 +1,295 @@
+% Dispensa del progetto: Crank-Nicolson e greche per Black-Scholes.
+% Spiega teoria e codice del progetto (cartelle ../src, ../exp, ../test).
+% Stile ripreso dalla dispensa di Matematica finanziaria
+% (materiale_matefin/dispensa).
+%
+% Compilazione (da questa cartella): make   oppure   latexmk -pdf dispensa.tex
+% Figure da ../fig/ e tabelle da ../relazione/tabelle/: prima si esegue
+% main.m del progetto (e genera_tabelle.py), poi si compila.
+
+\documentclass[11pt,a4paper,oneside,openany]{book}
+
+% ---------------------------------------------------------------------
+% Lingua, caratteri, impaginazione
+% ---------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{lmodern}
+\usepackage[scale=MatchLowercase]{cascadia-code}  % font monospazio
+\usepackage[final]{microtype}
+\usepackage[a4paper,top=2.6cm,bottom=2.8cm,inner=2.7cm,outer=2.7cm,headheight=14pt,
+  marginparwidth=1.9cm,marginparsep=0.3cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.08}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em plus 0.15em}
+
+% niente righe orfane o vedove, niente pagina che finisce con una riga
+% sillabata (come nelle dispense di Probabilita' e statistica)
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\brokenpenalty=10000
+\predisplaypenalty=10000
+\AddToHook{begindocument/end}{%
+  \clubpenalty=10000 \widowpenalty=10000 \displaywidowpenalty=10000
+  \brokenpenalty=10000 \predisplaypenalty=10000}
+
+% ---------------------------------------------------------------------
+% Matematica
+% ---------------------------------------------------------------------
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\numberwithin{equation}{chapter}  % solo le formule richiamate nel testo sono numerate
+\allowdisplaybreaks[2]
+
+% ---------------------------------------------------------------------
+% Grafica, colori, tabelle, codice
+% ---------------------------------------------------------------------
+\usepackage{graphicx}
+\graphicspath{{../fig/}}
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage{booktabs,array,tabularx}
+\usepackage{caption}
+% didascalie: solo testo (senza "Figura n"), corpo piccolo, grigio
+\DeclareCaptionFont{grigio}{\color{grigio}}
+\captionsetup{font={footnotesize,grigio},labelformat=empty,labelsep=none,
+  format=plain,margin=1.5cm}
+\usepackage{float}
+\usepackage{flafter}  % le figure non precedono mai il testo che le cita
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{enumitem}
+% un elenco non si separa dalla frase che lo introduce
+\setlist{itemsep=0.15em,topsep=0.3em,beginpenalty=10000}
+\usepackage{listings}
+\usepackage{needspace}
+\usepackage{marginnote}
+
+\definecolor{blu}{HTML}{2A78D6}
+\definecolor{arancio}{HTML}{EB6834}
+\definecolor{acqua}{HTML}{1BAF7A}
+\definecolor{rosso}{HTML}{E34948}
+\definecolor{viola}{HTML}{6250D6}
+\definecolor{inchiostro}{HTML}{0B0B0B}
+\definecolor{grigio}{HTML}{52514E}
+\definecolor{grigiochiaro}{HTML}{E4E3DF}
+
+\lstdefinelanguage{MATLAB}{
+  morekeywords={function,return,end,if,else,elseif,while,for,switch,case,
+    otherwise,try,catch,break,continue},
+  sensitive=true, morecomment=[l]\%, morestring=[m]'
+}
+\lstset{
+  language=MATLAB,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blu}\bfseries,
+  commentstyle=\color{acqua!70!black}\itshape,
+  stringstyle=\color{arancio!80!black},
+  frame=single, rulecolor=\color{grigiochiaro},
+  backgroundcolor=\color{grigiochiaro!25},
+  columns=fullflexible, keepspaces=true,
+  breaklines=true, showstringspaces=false,
+  xleftmargin=0.3em, xrightmargin=0.3em,
+  aboveskip=0.8em, belowskip=0.6em
+}
+
+% nome di un file o di una funzione del progetto: \file{risolvi_theta.m}
+\newcommand{\file}[1]{\texttt{\detokenize{#1}}}
+
+% ---------------------------------------------------------------------
+% Riquadri
+% ---------------------------------------------------------------------
+\usepackage[most]{tcolorbox}
+% riquadri non spezzabili: se non c'e' spazio passano alla pagina dopo
+
+% Formula fondamentale: \begin{formula}[Titolo] ... \end{formula}
+\newtcolorbox{formula}[1][]{
+  enhanced,
+  colback=blu!6, colframe=blu!75!black,
+  boxrule=0.9pt, arc=2pt,
+  left=6pt, right=6pt, top=4pt, bottom=4pt,
+  before skip=0.9em, after skip=0.9em,
+  fonttitle=\bfseries\small, coltitle=white,
+  attach boxed title to top left={xshift=8pt,yshift=-2mm},
+  boxed title style={colback=blu!75!black, arc=1pt, boxrule=0pt},
+  title={\ifstrempty{#1}{Formula fondamentale}{#1}}
+}
+
+% Approfondimento: dimostrazioni e conti che si possono saltare
+\newtcolorbox{approfondimento}[1][]{
+  enhanced,
+  colback=acqua!6, colframe=acqua!65!black,
+  boxrule=0.6pt, arc=2pt, leftrule=3pt,
+  left=6pt, right=6pt, top=4pt, bottom=4pt,
+  before skip=0.9em, after skip=0.9em,
+  fonttitle=\bfseries\small, coltitle=acqua!40!black,
+  colbacktitle=acqua!18,
+  title={Approfondimento\ifstrempty{#1}{}{: #1}}
+}
+
+% Attenzione: un errore facile da fare, o una conclusione sbagliata da evitare
+\newtcolorbox{attenzione}[1][]{
+  enhanced,
+  colback=arancio!6, colframe=arancio!80!black,
+  boxrule=0.6pt, arc=2pt, leftrule=3pt,
+  left=6pt, right=6pt, top=4pt, bottom=4pt,
+  before skip=0.9em, after skip=0.9em,
+  fonttitle=\bfseries\small, coltitle=arancio!35!black,
+  colbacktitle=arancio!18,
+  title={Attenzione\ifstrempty{#1}{}{: #1}}
+}
+
+% Richiamo: teoria del corso (o di un capitolo precedente) che serve qui
+\newtcolorbox{richiamo}[1][]{
+  enhanced,
+  colback=blu!3, colframe=blu!45!grigio,
+  boxrule=0.6pt, arc=2pt, leftrule=3pt,
+  left=6pt, right=6pt, top=4pt, bottom=4pt,
+  before skip=0.9em, after skip=0.9em,
+  fonttitle=\bfseries\small, coltitle=blu!35!black,
+  colbacktitle=blu!10,
+  title={Richiamo\ifstrempty{#1}{}{: #1}}
+}
+
+% Nel codice: dove la teoria si trova nel progetto
+\newtcolorbox{codice}[1][]{
+  enhanced,
+  colback=viola!5, colframe=viola!75!black,
+  boxrule=0.6pt, arc=2pt, leftrule=3pt,
+  left=6pt, right=6pt, top=4pt, bottom=4pt,
+  before skip=0.9em, after skip=0.9em,
+  fonttitle=\bfseries\small, coltitle=viola!40!black,
+  colbacktitle=viola!15,
+  title={Nel codice\ifstrempty{#1}{}{: #1}}
+}
+
+% Esempio numerico, con i risultati degli esperimenti
+\newtcolorbox{esempio}[1][]{
+  enhanced,
+  colback=grigio!5, colframe=grigio!80,
+  boxrule=0.6pt, arc=2pt, leftrule=3pt,
+  left=6pt, right=6pt, top=4pt, bottom=4pt,
+  before skip=0.9em, after skip=0.9em,
+  fonttitle=\bfseries\small, coltitle=inchiostro,
+  colbacktitle=grigio!15,
+  title={Esempio\ifstrempty{#1}{}{: #1}}
+}
+
+% ---------------------------------------------------------------------
+% Enunciati
+% ---------------------------------------------------------------------
+\newtheoremstyle{dispensa}{0.8em}{0.8em}{\itshape}{}{\bfseries}{.}{0.5em}{}
+\theoremstyle{dispensa}
+\newtheorem{definizione}{Definizione}[chapter]
+\newtheorem{teorema}[definizione]{Teorema}
+\newtheorem{proposizione}[definizione]{Proposizione}
+\newtheoremstyle{nota}{0.6em}{0.6em}{}{}{\bfseries}{.}{0.5em}{}
+\theoremstyle{nota}
+\newtheorem*{osservazione}{Osservazione}
+\renewcommand{\qedsymbol}{$\blacksquare$}
+\renewcommand{\proofname}{Dimostrazione}
+
+% ---------------------------------------------------------------------
+% Macro
+% ---------------------------------------------------------------------
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\pd}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\pdd}[2]{\frac{\partial^2 #1}{\partial #2^2}}
+\newcommand{\Smax}{S_{\max}}
+\newcommand{\dt}{\Delta t}
+\newcommand{\dS}{\Delta S}
+\newcommand{\Lop}{L}
+\DeclareMathOperator{\Payoff}{Payoff}
+
+% ---------------------------------------------------------------------
+% Titoli, testatine, collegamenti
+% ---------------------------------------------------------------------
+\makeatletter
+\newcommand{\etichettacap}{\@chapapp}
+\makeatother
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\color{inchiostro}}
+  {\large\color{blu}\MakeUppercase{\etichettacap}~\thechapter}
+  {0.4em}{\Huge}[\vspace{0.3em}{\color{blu}\titlerule[1.2pt]}]
+\titlespacing*{\chapter}{0pt}{-20pt}{24pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{inchiostro}}{\color{blu}\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{inchiostro}}{\color{blu}\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries\color{grigio}}{\thesubsubsection}{0.8em}{}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+
+% niente titoli o riquadri "orfani" in fondo alla pagina
+\usepackage{etoolbox}
+\makeatletter
+\newcommand{\spaziominimo}[1]{\if@nobreak\else\Needspace{#1\baselineskip}\fi}
+\makeatother
+\pretocmd{\section}{\spaziominimo{15}}{}{}
+\pretocmd{\subsection}{\spaziominimo{11}}{}{}
+\pretocmd{\subsubsection}{\spaziominimo{7}}{}{}
+\pretocmd{\paragraph}{\spaziominimo{6}}{}{}
+\BeforeBeginEnvironment{formula}{\nopagebreak}
+\BeforeBeginEnvironment{esempio}{\spaziominimo{8}}
+\BeforeBeginEnvironment{approfondimento}{\spaziominimo{8}}
+\BeforeBeginEnvironment{attenzione}{\spaziominimo{8}}
+\BeforeBeginEnvironment{codice}{\spaziominimo{8}}
+\BeforeBeginEnvironment{richiamo}{\spaziominimo{8}}
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ #1}{}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection\ #1}}
+\fancyhead[L]{\small\color{grigio}\ifnum\value{chapter}>0 \etichettacap~\thechapter\fi}
+\fancyhead[R]{\small\color{grigio}\nouppercase{\rightmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{grigiochiaro}\hrule height\headrulewidth}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\usepackage[hidelinks,bookmarksnumbered]{hyperref}
+\hypersetup{pdftitle={Crank-Nicolson e greche per Black-Scholes - Dispensa del progetto}}
+\usepackage[italian,nameinlink,noabbrev]{cleveref}
+
+% Segnalino a margine verso la dispensa di Matematica finanziaria
+% (materiale_matefin/dispensa, versione del 19 novembre 2026):
+% \mf[argomento]{sezione}{pagina}, con la pagina stampata a pie' di
+% pagina e una o due parole che dicono che cosa si trova li'. Solo
+% testo, senza collegamento: un link al PDF si romperebbe spostando le
+% cartelle. Va messo dentro un paragrafo, non fra due, sulla riga in
+% cui comincia l'argomento; due segnalini vanno tenuti ad almeno
+% quattro righe di distanza.
+\newcommand{\mf}[3][]{%
+  \ifvmode\PackageWarning{dispensa}{mf{#2}{#3} fuori da un paragrafo}\fi
+  \marginnote{\footnotesize\color{grigio}\raggedright\sffamily
+    MF~#2\\p.\,#3\ifblank{#1}{}{\\[1pt]{\scriptsize\itshape #1}}}}
+
+% tabella generata dall'output di main.m (../relazione/tabelle/)
+\newcommand{\tabella}[1]{\input{../relazione/tabelle/#1}}
+
+% =====================================================================
+\begin{document}
+
+\frontmatter
+\input{capitoli/frontespizio}
+\tableofcontents
+\input{capitoli/premessa}
+
+\mainmatter
+\input{capitoli/cap01-problema}
+\input{capitoli/cap02-griglia}
+\input{capitoli/cap03-theta-schema}
+\input{capitoli/cap04-stabilita}
+\input{capitoli/cap05-rannacher}
+\input{capitoli/cap06-misurare}
+\input{capitoli/cap07-convergenza-greche}
+\input{capitoli/cap08-efficienza}
+
+\clearpage
+\appendix
+\input{capitoli/app-formulario}
+\input{capitoli/app-soluzioni}
+
+\end{document}

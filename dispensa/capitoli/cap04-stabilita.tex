@@ -1,0 +1,380 @@
+\chapter{Stabilità e smorzamento}
+\label{cap:stabilita}
+
+In questo capitolo:
+\begin{itemize}
+  \item studiamo il $\theta$-schema su un'equazione modello e ricaviamo
+        il fattore di amplificazione;
+  \item vediamo perché l'implicito smorza le alte frequenze,
+        Crank--Nicolson quasi no, e l'esplicito può farle esplodere;
+  \item capiamo perché il payoff produce alte frequenze, e da dove
+        vengono le oscillazioni di Crank--Nicolson;
+  \item ricaviamo e verifichiamo la soglia di stabilità dello schema
+        esplicito (esperimento \file{exp06}).
+\end{itemize}
+
+% =====================================================================
+\section{L'equazione modello}
+\label{sec:modello}
+% =====================================================================
+
+\begin{richiamo}[stabilità di Eulero sul problema modello]
+Nel corso la stabilità si studia sul problema $x' = -ax$,
+$x(0) = 1$, con $a > 0$,\mf[esplicito]{1.3.7}{11} la cui soluzione $e^{-at}$ tende a
+zero.
+\begin{itemize}
+  \item Eulero esplicito dà $y_i = (1 - a\dt)^i$: tende a zero solo se
+        $|1 - a\dt| < 1$, cioè $0 < \dt < 2/a$. È
+        \emph{condizionatamente stabile}; con $a\dt > 2$ oscilla con
+        ampiezza crescente.
+  \item Eulero implicito dà $y_i = 1/(1 + a\dt)^i$,\mf[implicito]{1.3.7}{12} che
+        tende a zero per ogni $\dt > 0$: è \emph{incondizionatamente
+        stabile}.
+\end{itemize}
+La stabilità impedisce l'esplosione, ma non garantisce da sola un
+errore piccolo.
+\end{richiamo}
+
+Il sistema $\dd U/\dd\tau = LU$ si capisce componente per componente.
+Trascuriamo per ora le condizioni al bordo e consideriamo $L$ ristretta
+ai nodi interni: ha autovalori reali e negativi (lo vediamo fra poco), e
+se
+$Lv = \lambda v$, la componente di $U$ lungo $v$ evolve come la
+soluzione di
+\[
+  y' = \lambda y, \qquad y(\tau) = e^{\lambda\tau} y(0), \qquad \lambda < 0,
+\]
+cioè decade, tanto più in fretta quanto più $|\lambda|$ è grande. È il
+problema modello del corso, con $a = -\lambda$. Il
+$\theta$-schema~\eqref{eq:theta}, applicato a questa equazione, diventa
+$(1 - \theta\lambda\dt)\,y^{k+1} = \bigl(1 + (1 - \theta)\lambda\dt\bigr)y^k$,
+cioè $y^{k+1} = R(\lambda\dt)\,y^k$, con
+\begin{formula}[Fattore di amplificazione del $\theta$-schema]
+\[
+  R(z) = \frac{1 + (1 - \theta)z}{1 - \theta z}, \qquad z = \lambda\dt \le 0 .
+\]
+\[
+  R_{\text{esp}}(z) = 1 + z, \qquad
+  R_{\text{imp}}(z) = \frac{1}{1 - z}, \qquad
+  R_{\text{CN}}(z) = \frac{1 + z/2}{1 - z/2}.
+\]
+\end{formula}
+
+Lo schema è \emph{stabile} se nessuna componente cresce, cioè se
+$|R(\lambda\dt)| \le 1$ per tutti gli autovalori $\lambda$ di $L$. Ma
+non basta: per essere \emph{accurato} deve anche approssimare il
+decadimento vero, $e^{z}$. Per $|z|$ piccolo i tre fattori sono vicini
+a $e^z$ (con errore $O(z^2)$ per esplicito e implicito, $O(z^3)$ per
+Crank--Nicolson: è di nuovo l'ordine dello schema). Per $|z|$ grande,
+cioè per le componenti che decadono in fretta, si comportano in modo
+molto diverso:
+
+\begin{center}
+\begin{tabular}{@{}lccl@{}}
+  \toprule
+  Schema & stabile per & $\lim_{z \to -\infty} R(z)$ & componenti rapide \\
+  \midrule
+  esplicito       & $|z| \le 2$   & $-\infty$ & esplodono se $|z| > 2$ \\
+  implicito       & ogni $z \le 0$ & $0$  & smorzate subito \\
+  Crank--Nicolson & ogni $z \le 0$ & $-1$ & cambiano segno, quasi non si smorzano \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Il valore esatto è $e^{z} \to 0$. Uno schema con $|R(z)| \le 1$ per
+ogni $z \le 0$ si dice \emph{A-stabile}; se in più $R(z) \to 0$ per
+$z \to -\infty$, \emph{L-stabile}. L'implicito è L-stabile e imita bene
+il decadimento esatto; Crank--Nicolson è A-stabile ma non L-stabile:
+una componente con $z$ molto negativo viene moltiplicata, a ogni passo,
+per un numero vicino a $-1$. L'esplicito non è nemmeno A-stabile.
+
+\begin{approfondimento}[gli autovalori di $L$ sono reali e negativi]
+$L$ (ristretta ai nodi interni) è tridiagonale con prodotti
+$\alpha_{i+1}\gamma_i > 0$: con una matrice diagonale $D$ opportuna,
+$D^{-1}LD$ è simmetrica, con fuori diagonale
+$\sqrt{\alpha_{i+1}\gamma_i}$. Gli autovalori sono quindi reali. Per il
+teorema di Gershgorin stanno nell'unione dei dischi di centro $\beta_i$
+e raggio $\alpha_i + \gamma_i = \sigma^2S_i^2/\dS^2 = |\beta_i| - r$,
+cioè nell'intervallo
+\[
+  \Bigl[-\frac{2\sigma^2 S_i^2}{\dS^2} - r,\ -r\Bigr]
+\]
+per qualche $i$. Sono quindi tutti $\le -r < 0$, e in modulo non
+superano $2\sigma^2 S_{N_S - 1}^2/\dS^2 + r$: i più negativi sono
+``prodotti'' dalle righe vicine a $\Smax$.
+\end{approfondimento}
+
+% =====================================================================
+\section{Il fattore di amplificazione nello strike}
+\label{sec:alte-frequenze}
+% =====================================================================
+
+Gli autovalori di $L$ non si scrivono in forma chiusa, ma vicino a un
+punto si può fare un'analisi \emph{locale} (di von Neumann).
+Congelando i coefficienti nello strike e tenendo solo il termine di
+diffusione, l'equazione diventa quella del calore $V_\tau = \kappa V_{SS}$ con
+$\kappa = \sigma^2E^2/2$. Su un modo di Fourier
+$U_j = e^{\mathrm{i}\xi j\dS}$ (con $\mathrm{i}$ l'unità immaginaria e
+$j$ l'indice del nodo) la differenza seconda centrata agisce come una
+moltiplicazione:
+\[
+  \kappa\,\frac{U_{j+1} - 2U_j + U_{j-1}}{\dS^2}
+  = \kappa\,\frac{e^{\mathrm{i}\xi\dS} - 2 + e^{-\mathrm{i}\xi\dS}}{\dS^2}\,U_j
+  = \lambda(\xi)\,U_j,
+  \qquad
+  \lambda(\xi) = -\frac{4\kappa}{\dS^2}\sin^2\frac{\xi\dS}{2},
+\]
+perché $e^{\mathrm{i}\varphi} + e^{-\mathrm{i}\varphi} - 2 = 2\cos\varphi - 2
+= -4\sin^2(\varphi/2)$. Ogni modo è quindi un autovettore (dell'operatore a coefficienti
+congelati, su una griglia illimitata), e su di esso
+lo schema agisce come sull'equazione modello con $\lambda = \lambda(\xi)$.
+La frequenza più alta rappresentabile sulla griglia, $\xi\dS = \pi$, è
+il modo a \emph{dente di sega} $(-1)^j$, e ha
+$\lambda\dt = -4\kappa\dt/\dS^2 = -2\sigma^2E^2\dt/\dS^2$. Posto
+
+\begin{formula}[Il parametro $x$ e i fattori nello strike]
+\[
+  x = \frac{\sigma^2 E^2\dt}{\dS^2}, \qquad
+  g_{\text{esp}} = 1 - 2x, \qquad
+  g_{\text{imp}} = \frac{1}{1 + 2x}, \qquad
+  g_{\text{CN}} = \frac{1 - x}{1 + x}.
+\]
+Dopo $N_t - 1$ passi il dente di sega nello strike è moltiplicato per
+$|g|^{N_t - 1}$.
+\end{formula}
+
+Le altre frequenze hanno $|\lambda\dt|$ più piccolo: il dente di sega è
+il caso peggiore sia per la stabilità dell'esplicito sia per lo
+smorzamento di Crank--Nicolson. Il parametro $x$ confronta il passo in
+tempo con il ``tempo di diffusione'' di una cella, $\dS^2/(\sigma^2E^2)$.
+
+\subsection{Perché il payoff produce alte frequenze}
+
+Il payoff della call, sulla griglia, ha differenza seconda
+$U_{i+1} - 2U_i + U_{i-1}$ nulla ovunque tranne che nel nodo dello
+strike, dove vale $\dS$: è un \emph{impulso}. Un impulso contiene tutte le frequenze in egual misura,
+compreso il dente di sega. Per la binaria il salto è ancora peggiore.
+Il problema continuo smorza istantaneamente le frequenze alte (il
+fattore esatto è $e^{\lambda\tau}$), e la soluzione diventa liscia per
+ogni $\tau > 0$. Lo schema numerico deve fare lo stesso:
+
+\begin{itemize}
+  \item l'\textbf{implicito}, con $g_{\text{imp}} = 1/(1 + 2x)$, lo fa
+        subito: con $x$ grande il dente di sega sparisce già al primo
+        passo;
+  \item \textbf{Crank--Nicolson}, con $x > 1$, ha $g_{\text{CN}} < 0$:
+        il dente di sega cambia segno a ogni passo e si riduce solo di
+        un fattore $|g_{\text{CN}}| = (x - 1)/(x + 1)$, vicino a $1$ se
+        $x$ è grande. Rimane un'oscillazione nodo per nodo intorno allo
+        strike, che il Gamma amplifica di $4/\dS^2$
+        (\cref{sec:greche-griglia}).
+\end{itemize}
+
+\begin{formula}[Il paradosso di Crank--Nicolson]
+L'ordine~$2$\mf[difetto di CN]{4.8.3}{78} spinge a usare \emph{pochi passi temporali grandi} su una
+griglia \emph{fine} in $S$. Ma è proprio lì che $x = \sigma^2E^2\dt/\dS^2$
+è grande e Crank--Nicolson non smorza le oscillazioni del payoff.
+\end{formula}
+
+\begin{esempio}[smorzamento previsto con $N_t = 51$]
+\file{exp02}, parte 2: con $N_t = 51$ fisso ($\dt = 0{,}02$) si
+raffina solo in $S$. Il rapporto $\dt/\dS^2$ cresce e lo smorzamento
+previsto $|g_{\text{CN}}|^{N_t - 1}$ passa da trascurabile a quasi~$1$:
+\begin{center}
+\small
+\tabella{exp02-smorzamento}
+\end{center}
+Nel \cref{cap:risultati} vedremo che l'errore misurato sul Gamma segue
+esattamente questo andamento: Crank--Nicolson è accurato fino a
+$N_S = 201$, e poi l'errore \emph{cresce} raffinando la griglia.
+\end{esempio}
+
+\begin{attenzione}[un'analisi solo locale]
+Il fattore $g$ è calcolato a coefficienti congelati nello strike, senza
+trasporto né sconto, e per la sola frequenza più alta. Serve a capire
+\emph{quando} Crank--Nicolson oscilla, non a prevedere l'errore con
+precisione. Per lo schema esplicito, in particolare, il caso peggiore
+non è nello strike (\cref{sec:esplicito}).
+\end{attenzione}
+
+% =====================================================================
+\section{La soglia di stabilità dello schema esplicito}
+\label{sec:esplicito}
+% =====================================================================
+
+\begin{richiamo}[la condizione di stabilità del corso]
+Il corso ricava una condizione sufficiente\mf[stabilità]{4.5.3}{71} scrivendo lo
+schema esplicito come
+$U_i^{k+1} = \alpha_i\dt\,U_{i-1}^k + (1 + \beta_i\dt)\,U_i^k + \gamma_i\dt\,U_{i+1}^k$
+(con i coefficienti di $L$). Se i tre pesi sono non negativi,
+$U^{k+1}$ è una media pesata dei valori precedenti, con somma dei pesi
+$1 - r\dt \le 1$, e gli errori non possono amplificarsi. Attenzione
+alla notazione: nel corso $\alpha_i$, $\beta_i$, $\gamma_i$ sono
+proprio questi tre pesi, già moltiplicati per $\dt$; qui sono i
+coefficienti di $L$. Il peso
+decisivo è quello centrale, $1 + \beta_i\dt \ge 0$, nel nodo peggiore
+$S_i \approx \Smax$:
+\[
+  \dt \lesssim \frac{\dS^2}{\sigma^2\Smax^2} = \frac{1}{\sigma^2(N_S - 1)^2}.
+\]
+Il passo ammissibile decresce come il quadrato del passo in $S$.
+\end{richiamo}
+
+Qui la stessa soglia si ritrova con gli autovalori.
+Lo schema esplicito moltiplica a ogni passo per $B = I + \dt L$. È
+stabile se il raggio spettrale di $B$ non supera $1$:
+\[
+  \rho(B) = \max_\lambda |1 + \dt\lambda| \le 1
+  \quad\Longleftrightarrow\quad
+  \dt \le \frac{2}{|\lambda_{\min}(L)|},
+\]
+dove $\lambda_{\min}$ è l'autovalore più negativo. Ci sono tre modi di
+stimare la soglia, dal più ingenuo al più preciso.
+
+\begin{enumerate}
+  \item \textbf{Nello strike}: $|g_{\text{esp}}| \le 1$, cioè $x \le 1$,
+        cioè $\dt \le \dS^2/(\sigma^2E^2)$.
+  \item \textbf{Su $\Smax$} (la condizione del corso): il coefficiente di diffusione
+        $\frac12\sigma^2S^2$ è massimo vicino a $\Smax$, e il disco di
+        Gershgorin più largo è lì. La condizione
+        $\dt \le \dS^2/(\sigma^2\Smax^2)$ è \emph{sufficiente}: con essa
+        $|1 + \dt\lambda| \le 1$ per tutti i $\lambda$
+        dell'intervallo di Gershgorin (usare $\Smax$ al posto di
+        $S_{N_S - 1}$ lascia un margine che copre anche il termine
+        $r$).
+  \item \textbf{Esatta}: si calcolano gli autovalori di $L$ con
+        \texttt{eig} e si usa $\dt \le 2/|\lambda_{\min}|$.
+\end{enumerate}
+
+In termini di $N_t$, con $\dt = T/(N_t - 1)$, le tre soglie sono
+\[
+  N_t \ge \sigma^2\Bigl(\frac{E}{\dS}\Bigr)^2 T + 1, \qquad
+  N_t \ge \sigma^2\Bigl(\frac{\Smax}{\dS}\Bigr)^2 T + 1, \qquad
+  N_t \ge \frac{T\,|\lambda_{\min}|}{2} + 1 .
+\]
+Le prime due differiscono di un fattore $(\Smax/E)^2 = 16$. In tutti i
+casi $N_t$ deve crescere come $N_S^2$: raddoppiare i nodi in $S$
+quadruplica i passi.
+
+\begin{codice}[\file{exp/exp06_esplicito.m}]
+La sottofunzione \file{info_griglia(par, NS, Smax)} costruisce $L$ sui
+nodi interni (come matrice piena), ne calcola autovalori e autovettori
+con \file{eig}, e restituisce le tre soglie \file{NtLoc}, \file{NtMax},
+\file{NtRho} e l'autovettore \file{vMin} di $\lambda_{\min}$.
+\file{raggio(lam, dt)} calcola $\rho(B) = \max|1 + \dt\lambda|$. La
+parte~1 fa girare l'esplicito con $N_S = 101$ e molti valori di $N_t$;
+la parte~2 confronta le soglie per $N_S$ da $101$ a $801$ e cerca per
+\emph{bisezione} (\file{primo_stabile}) il primo $N_t$ con errore
+massimo sotto~$1$.
+\end{codice}
+
+\subsection{Che cosa mostra l'esperimento}
+
+\begin{esempio}[le tre soglie]
+\file{exp06}, parte 2: valore minimo di $N_t$ secondo le tre stime, e
+primo $N_t$ con errore massimo sotto $1$ trovato per bisezione.
+\begin{center}
+\small
+\tabella{exp06-soglie}
+\end{center}
+La stima nello strike sbaglia di un fattore fra $14$ e $16$: con
+$N_S = 101$ suggerisce $58$ nodi in tempo, la soglia esatta ne chiede $807$. La
+stima su $\Smax$ è prudente di poco: chiede dal $3$ al $12\%$ di passi
+in più della soglia esatta, sempre meno quando $N_S$ cresce.
+\end{esempio}
+
+\paragraph{Dove nasce l'instabilità.} Con $N_S = 101$ l'autovettore\mf[figura]{4.5.3}{71} di
+$\lambda_{\min}$ ha il massimo in $S = 388$, vicino a $\Smax = 400$, e
+nello strike vale circa $2 \cdot 10^{-16}$ volte il massimo. In tutti i
+run instabili l'errore massimo sta proprio in $S = 388$, e da
+$S \approx 260$ in su ha la forma dell'autovettore
+(\cref{fig:esplicito}, a destra). Il modo instabile è un dente di sega
+vicino a $\Smax$, non nello strike: è quello che mostra anche la figura
+del corso, con oscillazioni enormi vicino a $\Smax$.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{exp06_esplicito}
+  \caption{Schema esplicito, call, $N_S = 101$. A sinistra: $\log_{10}$
+  dell'errore massimo e dell'errore in $S_0$ contro $N_t$, con le tre
+  soglie. A destra: errore di un run instabile ($N_t = 780$) e
+  autovettore di $\lambda_{\min}$, scalato sul massimo dell'errore.}
+  \label{fig:esplicito}
+\end{figure}
+
+\begin{esempio}[l'esplosione al variare di $N_t$]
+\file{exp06}, parte 1, $N_S = 101$ (soglia esatta $N_t \ge 806{,}8$):
+raggio spettrale, crescita teorica $\rho(B)^{N_t - 1}$, errore massimo,
+errore in $S_0$ e nodo dell'errore massimo.
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\tabella{exp06-nt}
+\end{center}
+\end{esempio}
+
+Dalla tabella si leggono tre cose.
+
+\begin{itemize}
+  \item \textbf{Vicino alla soglia l'esplosione è lenta.} Il modo
+        instabile parte dal livello dell'arrotondamento
+        ($\approx 10^{-16}$ relativo) e cresce come $\rho(B)^{N_t - 1}$.
+        Con $N_t = 800$ si ha $\rho(B) = 1{,}017$ e crescita teorica
+        $7{,}7 \cdot 10^{5}$: non abbastanza per emergere, e l'errore
+        è quello di un run stabile. Per questo il primo $N_t$ ``buono''
+        sta qualche passo sotto la soglia esatta.
+  \item \textbf{L'errore non è monotono in $N_t$}: è più grande intorno
+        a $N_t = 400$ che con $N_t = 60$, perché conta il prodotto fra
+        il numero di passi e $\log\rho(B)$.
+  \item \textbf{L'errore in $S_0$ nasconde l'esplosione.} Con
+        $N_t = 750$ l'errore massimo è $1{,}5 \cdot 10^{37}$, ma quello
+        in $S_0 = E$ è $2{,}25 \cdot 10^{-2}$, come nei run stabili: il
+        modo instabile, nello strike, è ancora trascurabile.
+\end{itemize}
+
+\begin{attenzione}[un solo punto non basta]
+Guardando solo l'errore nel punto che interessa, $S_0 = E$, un run con
+errore $10^{37}$ altrove sembrerebbe corretto. Lo stesso succede con le
+oscillazioni della binaria (\cref{sec:binaria}). Per questo il progetto
+misura quasi sempre l'errore \emph{massimo} su un intervallo.
+\end{attenzione}
+
+\Needspace{18\baselineskip}
+\subsection{Il costo dell'esplicito}
+
+Al limite di stabilità $\dt \propto \dS^2$: l'errore in tempo è
+trascurabile e resta quello in $S$. Ma i passi sono tantissimi.
+
+\begin{esempio}[esplicito contro Crank--Nicolson con Rannacher]
+\file{exp06}, parte 2: esplicito con il minimo $N_t$ stabile, e
+Crank--Nicolson con Rannacher con $N_t - 1 = (N_S - 1)/4$. Errore
+massimo su $[E/2, 3E/2]$ e tempo in secondi.
+\begin{center}
+\small
+\tabella{exp06-costo}
+\end{center}
+Crank--Nicolson con Rannacher ha un errore più grande di circa il
+$17\%$, ma con $N_S = 801$ usa $200$ passi invece di $56\,052$, e
+nell'esecuzione con MATLAB impiega più di $50$ volte meno tempo. Un passo
+esplicito costa meno (non c'è un sistema da risolvere), ma non abbastanza
+da compensare.
+\end{esempio}
+
+% =====================================================================
+\section*{Domande di verifica}
+\addcontentsline{toc}{section}{Domande di verifica}
+% =====================================================================
+
+\begin{enumerate}[label=\textbf{\thechapter.\arabic*}, leftmargin=2.6em]
+\item Calcolare $R_{\text{CN}}(z)$ per $z = -0{,}1$ e per $z = -100$, e
+      confrontarlo con $e^{z}$. Che cosa si conclude?
+\item Con $N_S = 801$ e $N_t = 51$ (parametri del progetto), quanto
+      vale $x$? Il dente di sega nello strike viene smorzato da
+      Crank--Nicolson? E dall'implicito?
+\item Perché la stima di stabilità dell'esplicito fatta nello strike
+      sbaglia di un fattore vicino a $16$?
+\item Perché, con $N_t = 800$ e $\rho(B) > 1$, l'errore dell'esplicito
+      è ancora piccolo?
+\item Raddoppiando $N_S$, come cambia il numero minimo di passi
+      dell'esplicito? E il costo totale, in nodi per passi?
+\end{enumerate}

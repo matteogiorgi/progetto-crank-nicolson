@@ -1,0 +1,409 @@
+\chapter{Il \texorpdfstring{$\theta$}{theta}-schema e il solutore}
+\label{cap:theta}
+
+In questo capitolo:
+\begin{itemize}
+  \item ricaviamo il $\theta$-schema, che contiene esplicito, implicito
+        e Crank--Nicolson, e il suo errore di troncamento;
+  \item leggiamo il solutore \file{risolvi_theta.m} parte per parte;
+  \item vediamo come si risolve il sistema tridiagonale (Thomas o
+        \texttt{\textbackslash}) e come i test collegano il solutore al
+        codice del laboratorio.
+\end{itemize}
+
+% =====================================================================
+\section{Lo schema}
+% =====================================================================
+
+\begin{richiamo}[i metodi di Eulero]
+Per un'equazione ordinaria $x' = f(t, x)$ con passo $\dt$, il corso
+introduce due metodi.\mf[Eulero]{1.3.4}{8} \emph{Eulero esplicito} valuta $f$
+all'inizio del passo,
+\[
+  y_i = y_{i-1} + \dt\, f(t_{i-1}, y_{i-1}),
+\]
+e dà subito $y_i$. \emph{Eulero implicito} la valuta alla fine,
+\[
+  y_i = y_{i-1} + \dt\, f(t_i, y_i),
+\]
+e richiede di risolvere un'equazione in $y_i$ a ogni passo. Entrambi
+hanno ordine~$1$. Gli schemi esplicito e implicito per Black--Scholes
+del corso sono questi due metodi applicati, nodo per nodo, all'equazione
+già discretizzata in $S$.\mf[implicito]{4.6.1}{72}
+\end{richiamo}
+
+Dopo la discretizzazione in $S$ resta il sistema $\dd U/\dd\tau = LU$
+(\cref{cap:griglia}): un sistema di equazioni ordinarie come quella del
+richiamo, con $f(\tau, U) = LU$ lineare (più i valori al bordo).
+Integrandolo fra $\tau_k$ e $\tau_{k+1}$,
+\[
+  U(\tau_{k+1}) - U(\tau_k) = \int_{\tau_k}^{\tau_{k+1}} L U(\tau)\,\dd\tau ,
+\]
+e approssimando l'integrale con una media pesata dei valori agli
+estremi, $\dt\,\bigl(\theta\,LU^{k+1} + (1 - \theta)\,LU^k\bigr)$, si
+ottiene:
+
+\begin{formula}[$\theta$-schema]
+\begin{equation}
+  \frac{U^{k+1} - U^k}{\dt} = \theta\,LU^{k+1} + (1 - \theta)\,LU^k
+  \quad\Longleftrightarrow\quad
+  \underbrace{(I - \theta\dt L)}_{A}\,U^{k+1} = \underbrace{\bigl(I + (1 - \theta)\dt L\bigr)}_{B}\,U^k .
+  \label{eq:theta}
+\end{equation}
+\[
+\begin{array}{lll}
+  \theta = 0:   & \text{esplicito (Eulero in avanti)},   & A = I, \\
+  \theta = 1:   & \text{implicito (Eulero all'indietro, laboratorio)}, & B = I, \\
+  \theta = 1/2: & \text{Crank--Nicolson (regola del trapezio)}.
+\end{array}
+\]
+\end{formula}
+
+Crank--Nicolson è la media dei due metodi di Eulero:\mf[Crank--Nicolson]{4.8.1}{76}
+è lo schema che il corso presenta in approfondimento, con l'equazione
+collocata nel punto medio del passo. A ogni passo si calcola il termine
+noto $d = BU^k$ e si risolve il sistema $AU^{k+1} = d$. Le matrici $A$ e $B$ non cambiano da un passo
+all'altro (i coefficienti di $L$ non dipendono da $\tau$), quindi si
+costruiscono una volta sola.
+
+\begin{itemize}
+  \item Con $\theta = 0$ non c'è nessun sistema: $U^{k+1} = BU^k$ è un
+        prodotto matrice-vettore. È lo schema più economico per passo,
+        ma, come vedremo, richiede passi piccolissimi.
+  \item Con $\theta > 0$ si risolve un sistema tridiagonale, con costo
+        proporzionale a $N_S$ \emph{qualunque sia} $\theta$:
+        Crank--Nicolson costa per passo quanto l'implicito.
+\end{itemize}
+
+\subsection{Le condizioni al bordo nello schema}
+
+Nelle righe $1$ e $N_S$ la matrice $L$ è nulla, quindi $A$ e $B$ hanno
+lì la riga dell'identità,\mf[bordo]{4.6.2}{72} come la matrice dello schema
+implicito del corso. Dopo il prodotto $d = BU^k$ si sovrascrivono
+$d_1$ e $d_{N_S}$ con i valori al bordo all'istante \emph{nuovo}
+$\tau_{k+1}$: la soluzione del sistema li riporta tali e quali in
+$U^{k+1}_1$ e $U^{k+1}_{N_S}$, e attraverso le righe $2$ e $N_S - 1$
+entrano nelle equazioni dei nodi interni.
+
+% =====================================================================
+\section{Errore di troncamento}
+\label{sec:troncamento}
+% =====================================================================
+
+\begin{richiamo}[ordine di un metodo]
+Un metodo ha ordine $p$ se, su un intervallo fissato, l'errore massimo
+sulla griglia è al più $K\dt^p$,\mf[ordine]{1.3.6}{10} con $K$ indipendente da
+$\dt$. Per i metodi di Eulero $p = 1$: dimezzando il passo l'errore si
+dimezza. L'origine è lo sviluppo di Taylor del rapporto incrementale in
+avanti, $\bigl(x(t + \dt) - x(t)\bigr)/\dt = x'(t) + \frac12 x''(\xi)\dt$,
+che sbaglia di un termine proporzionale a $\dt$.
+\end{richiamo}
+
+L'\emph{errore di troncamento} è il residuo che si ottiene mettendo la
+soluzione esatta nello schema. Per il $\theta$-schema conviene
+sviluppare tutto intorno al punto medio
+$\tau_{k+1/2} = \tau_k + \dt/2$.
+
+\begin{approfondimento}[il conto]
+Indichiamo con $V^k$ la soluzione esatta (del problema semi-discreto)
+all'istante $\tau_k$ e con un apice la derivata in $\tau$, tutto
+valutato in $\tau_{k+1/2}$. Gli sviluppi di Taylor danno
+\[
+  \frac{V^{k+1} - V^k}{\dt} = V' + \frac{\dt^2}{24}V''' + O(\dt^4),
+\]
+perché il rapporto incrementale è \emph{centrato} nel punto medio; e,
+con $V' = LV$,
+\[
+  \theta LV^{k+1} + (1 - \theta)LV^k
+  = LV + \Bigl(\theta - \frac12\Bigr)\dt\, LV' + O(\dt^2).
+\]
+Sottraendo, il residuo è
+\[
+  \Bigl(\frac12 - \theta\Bigr)\dt\, V'' + O(\dt^2).
+\]
+Il termine di ordine $\dt$ sparisce solo per $\theta = 1/2$. Aggiungendo
+l'errore delle differenze in $S$ si ha quindi un errore di troncamento
+$O(\dS^2 + \dt)$ per $\theta \ne 1/2$ e $O(\dS^2 + \dt^2)$ per
+Crank--Nicolson.
+\end{approfondimento}
+
+Se lo schema è \emph{stabile} (\cref{cap:stabilita}), l'errore globale
+ha lo stesso ordine dell'errore di troncamento\mf[stima errore]{4.7.3}{75} (è il teorema di
+equivalenza di Lax: consistenza più stabilità dà convergenza). Si
+arriva così alla formula che gli esperimenti mettono alla prova:
+
+\begin{formula}[Ordine atteso dell'errore]
+\[
+  \text{errore} \approx C_S\,\dS^2 + C_t\,\dt^{p},
+  \qquad p = 1 \text{ (esplicito, implicito)}, \quad p = 2 \text{ (Crank--Nicolson)}.
+\]
+\end{formula}
+Per l'implicito è la stima $C_S\dS^2 + C_t\dt$ del corso; per
+Crank--Nicolson\mf[errore CN]{4.8.2}{77} il corso dà $C_S\dS^2 + C_t\dt^2$, con lo
+stesso costo per passo.
+
+\begin{attenzione}[``purché la soluzione sia liscia'']
+Lo sviluppo usa le derivate di $V$ in $\tau$, che vicino a $\tau = 0$
+nello strike non sono limitate: il payoff ha un angolo (call) o un salto
+(binaria). L'ordine~$2$ di Crank--Nicolson è quindi una promessa che
+vale solo se le componenti irregolari del payoff vengono smorzate in
+fretta. È esattamente ciò che può non succedere
+(\cref{sec:alte-frequenze}).
+\end{attenzione}
+
+Una conseguenza pratica:\mf[$N_S \times 2$, $N_t \times 4$]{4.7.3}{75} per bilanciare i due termini dell'errore,
+l'implicito deve scegliere $\dt \propto \dS^2$, cioè $N_t$ che cresce
+come $N_S^2$; a Crank--Nicolson basta $\dt \propto \dS$, cioè $N_t$
+proporzionale a $N_S$. Il laboratorio lo mostra con
+\file{convergenzafd.m}: a ogni raddoppio di $N_S$ si quadruplica $N_t$.
+Su questa differenza si gioca l'efficienza (\cref{cap:efficienza}).
+
+% =====================================================================
+\section{Il solutore \texttt{risolvi\_theta}}
+\label{sec:risolvi-theta}
+% =====================================================================
+
+Esplicito, implicito, Crank--Nicolson e Crank--Nicolson con Rannacher
+sono lo stesso codice: cambiano solo $\theta$ e il numero $n_R$ di passi
+iniziali sostituiti da passi impliciti (\cref{cap:rannacher}).
+
+\begin{lstlisting}
+function [Svet, U] = risolvi_theta(tipo, par, NS, Nt, Smax, theta, nRann, risolutore)
+\end{lstlisting}
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+  \toprule
+  Argomento & Significato \\
+  \midrule
+  \file{tipo}       & \file{'call'}, \file{'put'} o \file{'binaria'} \\
+  \file{par}        & parametri (\file{parametri.m}), più l'eventuale \file{binNodo} \\
+  \file{NS}, \file{Nt} & numero di nodi in $S$ e in $\tau$ \\
+  \file{Smax}       & estremo del dominio (sempre $4E$ negli esperimenti) \\
+  \file{theta}      & $0$, $1$ o $1/2$ \\
+  \file{nRann}      & passi di Rannacher (default $0$) \\
+  \file{risolutore} & \file{'backslash'} (default) o \file{'thomas'} \\
+  \midrule
+  \file{Svet}       & vettore colonna dei nodi \\
+  \file{U}          & prezzi a $\tau = T$ (oggi) nei nodi \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lcc@{}}
+  \toprule
+  Schema & \file{theta} & \file{nRann} \\
+  \midrule
+  esplicito                  & $0$   & $0$ \\
+  implicito (laboratorio)    & $1$   & $0$ \\
+  Crank--Nicolson            & $1/2$ & $0$ \\
+  Crank--Nicolson + Rannacher & $1/2$ & $2$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Negli esperimenti da \file{exp01} a \file{exp04} gli schemi sono
+descritti da una struttura, e il ciclo sugli schemi è sempre lo stesso:
+\Needspace{5\baselineskip}
+\begin{lstlisting}
+nomi = {'implicito', 'Crank-Nicolson', 'CN + Rannacher'};
+schemi = struct('nome', nomi, 'theta', {1, 0.5, 0.5}, 'nRann', {0, 0, 2});
+...
+[Sv, U] = risolvi_theta('call', par, NS, Nt, Smax, sc.theta, sc.nRann);
+\end{lstlisting}
+
+\subsection{Il corpo della funzione}
+
+Il corpo ha quattro parti.
+
+\paragraph{1. Griglia e operatore.} Calcola \file{dS}, \file{Svet},
+\file{dt} e i coefficienti \file{al}, \file{be}, \file{ga} di $L$
+(\cref{cap:griglia}), e li raccoglie, con gli altri dati che servono ai
+passi, in una struttura \file{G}.
+
+\paragraph{2. Matrici.} Prepara una volta sola le matrici del passo
+$\theta$ (ampiezza $\dt$) e, se \file{nRann > 0}, quelle del mezzo passo
+implicito (ampiezza $\dt/2$):
+\Needspace{5\baselineskip}
+\begin{lstlisting}
+passoTheta = prepara(G, theta, dt);
+if nRann > 0
+    passoImpl = prepara(G, 1, dt / 2);
+end
+\end{lstlisting}
+
+\paragraph{3. Payoff.} \file{U = payoff(tipo, Svet, par.E, binNodo)} è
+la condizione iniziale a $\tau = 0$.
+
+\Needspace{12\baselineskip}
+\paragraph{4. Ciclo in tempo.}
+\begin{lstlisting}
+for k = 1:Nt - 1
+    tau0 = (k - 1) * dt;
+    if k <= nRann
+        U = esegui(G, passoImpl, U, tau0 + dt / 2);
+        U = esegui(G, passoImpl, U, tau0 + dt);
+    else
+        U = esegui(G, passoTheta, U, tau0 + dt);
+    end
+end
+\end{lstlisting}
+Nei primi \file{nRann} passi si fanno due mezzi passi impliciti, poi
+passi $\theta$. L'ultimo argomento di \file{esegui} è l'istante di
+arrivo, che serve per le condizioni al bordo.
+
+\subsection{Le sottofunzioni}
+
+\paragraph{\file{prepara(G, th, h)}} costruisce, con \file{th} $= \theta$,
+$A = I - \theta hL$ e
+$B = I + (1 - \theta)hL$. Tiene le tre diagonali di $A$ come vettori
+(\file{P.a}, \file{P.b}, \file{P.c}, per Thomas) e costruisce $A$ e $B$
+come matrici sparse con \file{spdiags}:
+\begin{lstlisting}
+colA = [vertcat(P.a(2:end), 0), P.b, vertcat(0, P.c(1:end - 1))];
+P.A = spdiags(colA, -1:1, NS, NS);
+\end{lstlisting}
+\file{spdiags} vuole le diagonali come colonne lunghe $N_S$, allineate
+in un modo preciso: la diagonale inferiore in alto (il suo primo
+elemento è $a_2$, che va nella riga~$2$), la superiore in basso. Da qui
+gli spostamenti di un posto e lo zero di riempimento.
+
+\Needspace{13\baselineskip}
+\paragraph{\file{esegui(G, P, Uold, tauNew)}} fa un passo:
+\begin{lstlisting}
+d = P.B * Uold;
+[d(1), d(G.NS)] = bordo(G.tipo, G.Smax, tauNew, G.par);
+if P.th == 0
+    Unew = d;  % esplicito: nessun sistema da risolvere
+elseif strcmp(G.risolutore, 'thomas')
+    Unew = thomas(P.a, P.b, P.c, d);
+else
+    Unew = P.A \ d;
+end
+\end{lstlisting}
+
+\paragraph{\file{payoff}} e \file{bordo} contengono le formule del
+\cref{cap:problema}, con il caso speciale della binaria nel nodo dello
+strike (\cref{sec:binaria-nodo}).
+
+\begin{attenzione}[il bordo va all'istante nuovo]
+Il valore al bordo da mettere in $d$ è quello all'istante
+\emph{d'arrivo} $\tau_{k+1}$ (\file{tauNew}), non a $\tau_k$: è il valore
+che deve avere $U^{k+1}$. Nei mezzi passi di Rannacher gli istanti di
+arrivo sono $\tau_k + \dt/2$ e $\tau_k + \dt$.
+\end{attenzione}
+
+% =====================================================================
+\section{Il sistema tridiagonale}
+\label{sec:thomas}
+% =====================================================================
+
+Il sistema $AU^{k+1} = d$ è tridiagonale, e si risolve in $O(N_S)$
+operazioni con l'eliminazione di Gauss specializzata, cioè
+l'\emph{algoritmo di Thomas}.
+
+\begin{richiamo}[l'algoritmo di Thomas]
+Per il sistema $a_iU_{i-1} + b_iU_i + c_iU_{i+1} = d_i$,
+$i = 1, \dots, n$ (con $a_1 = c_n = 0$):\mf[Thomas]{4.6.2}{73}
+\begin{enumerate}
+  \item \emph{eliminazione in avanti}, che azzera la sottodiagonale:
+        $c'_1 = c_1/b_1$, $d'_1 = d_1/b_1$ e, per $i = 2, \dots, n$,
+        \[
+          m_i = b_i - a_i c'_{i-1}, \qquad
+          c'_i = c_i/m_i, \qquad
+          d'_i = (d_i - a_i d'_{i-1})/m_i;
+        \]
+  \item \emph{sostituzione all'indietro}: $U_n = d'_n$ e, per
+        $i = n-1, \dots, 1$, $U_i = d'_i - c'_i U_{i+1}$.
+\end{enumerate}
+Il costo è di circa $8n$ operazioni, contro circa $\frac23 n^3$
+dell'eliminazione di Gauss su una matrice piena.
+\end{richiamo}
+
+\begin{codice}[\file{src/thomas.m}]
+\file{x = thomas(a, b, c, d)} esegue esattamente questi due cicli, con i
+vettori \file{cp}, \file{dp} per $c'$, $d'$ e la variabile \file{den}
+per $m_i$. Stessa convenzione di \file{thomas.m} del laboratorio:
+\file{a(1)} e \file{c(n)} non si usano.
+\end{codice}
+
+Thomas non fa pivoting: divide per $m_i$ senza controllare che non
+sia piccolo. È sicuro se la matrice è a \emph{dominanza diagonale}, e
+le matrici del $\theta$-schema lo sono.
+
+\Needspace{9\baselineskip}
+\begin{proposizione}
+Per $\theta > 0$ la matrice $A = I - \theta\dt L$ è a dominanza
+diagonale stretta per righe.
+\end{proposizione}
+
+\begin{proof}
+Nelle righe di bordo $A$ ha la riga dell'identità. Nelle righe interne,
+$A_{ii} = 1 - \theta\dt\beta_i = 1 + \theta\dt(\sigma^2S_i^2/\dS^2 + r)$,
+mentre $|A_{i,i-1}| + |A_{i,i+1}| = \theta\dt(\alpha_i + \gamma_i) =
+\theta\dt\,\sigma^2S_i^2/\dS^2$, perché $\alpha_i, \gamma_i > 0$
+(\cref{cap:griglia}). La differenza è $1 + \theta\dt r > 0$.
+\end{proof}
+
+È lo stesso argomento del corso\mf[dominanza]{4.6.2}{73} per lo schema implicito,
+dove la condizione $\alpha_i, \gamma_i \ge 0$ si scrive $|r - q| \le \sigma^2(i - 1)$.
+
+\subsection{Thomas o \texttt{\textbackslash}?}
+
+Il progetto risolve il sistema, per default, con l'operatore
+\texttt{\textbackslash} sulla matrice sparsa \file{P.A}: MATLAB e Octave
+riconoscono che la matrice è tridiagonale (o a banda) e usano un
+solutore compilato specifico, che esegue la stessa eliminazione. La
+scelta è nata con Octave, dove il ciclo \texttt{for} di \file{thomas.m} è interpretato e
+molto più lento, e avrebbe falsato i confronti sui tempi di calcolo.
+In MATLAB il ciclo viene compilato al volo, e la differenza potrebbe
+essere molto minore: non è stato misurato. In ogni caso i due metodi
+danno lo stesso risultato, come controlla il test~5.
+
+% =====================================================================
+\section{I test sul solutore}
+% =====================================================================
+
+\paragraph{Test 4: con $\theta = 1$ si ritrova il laboratorio.} Il codice
+del laboratorio \file{risolvifdthomas.m} è stato eseguito una volta, con
+\file{dati.m} e $\Smax = 4E$, su due griglie ($N_S = N_t = 101$;
+$N_S = 201$, $N_t = 401$). I risultati (errore massimo e prezzo in
+$S_0$) sono scritti nel test con 16 cifre, e \file{risolvi_theta} con
+$\theta = 1$ deve riprodurli entro $10^{-12}$. Nell'ultima esecuzione
+lo scarto è fra $10^{-13}$ e $6 \cdot 10^{-13}$: il solutore nuovo
+\emph{è} il codice del laboratorio, generalizzato.
+
+\paragraph{Test 5: Thomas e \texttt{\textbackslash} coincidono.} Con
+$N_S = 201$, $N_t = 101$, Rannacher attivo, per $\theta = 1$ e
+$\theta = 1/2$, le due vie danno soluzioni che differiscono di circa
+$10^{-12}$ (tolleranza $10^{-10}$). Il test~1 controlla \file{thomas.m}
+anche da solo, su un sistema casuale a dominanza diagonale.
+
+\paragraph{Test 6: Crank--Nicolson con Rannacher batte l'implicito.}
+Con $N_S = 2001$ e $N_t = 51$, l'errore in $S_0$ di Crank--Nicolson con
+Rannacher deve essere sotto $10^{-3}$ e almeno dieci volte più piccolo
+di quello dell'implicito. Si osserva $5{,}9 \cdot 10^{-4}$ contro
+$3{,}4 \cdot 10^{-2}$. È un test ``di regressione'': se una modifica al
+codice rompesse Rannacher, gli esperimenti non partirebbero.
+
+% =====================================================================
+\section*{Domande di verifica}
+\addcontentsline{toc}{section}{Domande di verifica}
+% =====================================================================
+
+\begin{enumerate}[label=\textbf{\thechapter.\arabic*}, leftmargin=2.6em]
+\item Scrivere le matrici $A$ e $B$ per $\theta = 1/2$. Perché un passo
+      di Crank--Nicolson costa quanto uno dell'implicito?
+\item Nel conto dell'errore di troncamento, da dove viene il termine
+      $(\frac12 - \theta)\dt V''$?
+\item Perché in \file{esegui} il valore al bordo si calcola all'istante
+      d'arrivo? Che errore si farebbe usando $\tau_k$?
+\item Perché l'algoritmo di Thomas senza pivoting è sicuro per le
+      matrici di questo progetto?
+\item L'implicito deve scegliere $\dt \propto \dS^2$ per bilanciare gli
+      errori. Quanti nodi in tempo servono passando da $N_S = 801$ a
+      $N_S = 1601$, se prima ne bastavano $3201$?
+\end{enumerate}

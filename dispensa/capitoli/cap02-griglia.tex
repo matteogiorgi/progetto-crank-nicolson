@@ -1,0 +1,266 @@
+\chapter{La discretizzazione in \texorpdfstring{$S$}{S}}
+\label{cap:griglia}
+
+In questo capitolo:
+\begin{itemize}
+  \item costruiamo la griglia e vediamo perché lo strike deve essere un
+        nodo;
+  \item approssimiamo le derivate in $S$ con differenze centrate e
+        otteniamo l'operatore tridiagonale $L$;
+  \item vediamo come si calcolano Delta e Gamma dalla soluzione sulla
+        griglia, e come si tratta il payoff della binaria nello strike.
+\end{itemize}
+
+Il metodo è quello delle \emph{linee}: prima si discretizza solo in
+$S$,\mf[idea]{4.1}{65} ottenendo un sistema di equazioni differenziali ordinarie in
+$\tau$ (una per nodo), poi si sceglie come avanzare in tempo
+(\cref{cap:theta}). Le due scelte sono indipendenti, e infatti nel
+progetto la parte in $S$ è la stessa per tutti gli schemi.
+
+% =====================================================================
+\section{La griglia}
+% =====================================================================
+
+La griglia è uniforme in entrambe le variabili,\mf[griglia]{4.3.2}{67} come nel corso:
+\[
+\begin{aligned}
+  S_i &= (i - 1)\dS, & i &= 1, \dots, N_S, & \dS &= \frac{\Smax}{N_S - 1}, \\
+  \tau_k &= (k - 1)\dt, & k &= 1, \dots, N_t, & \dt &= \frac{T}{N_t - 1}.
+\end{aligned}
+\]
+$N_S$ e $N_t$ contano i \emph{nodi}, non gli intervalli: i passi
+temporali sono $N_t - 1$. È la convenzione del laboratorio, e spiega
+perché nel progetto compaiono numeri come $N_t = 51$ o $N_S = 801$:
+corrispondono a $50$ passi temporali e a $800$ intervalli in $S$.
+
+\subsection{Lo strike su un nodo}
+
+Con $\Smax = 4E$, lo strike è un nodo se $E/\dS = (N_S - 1)/4$ è
+intero,\mf[strike]{4.7.2}{74} cioè se $N_S - 1$ è multiplo di $4$. Il nodo dello strike ha
+indice $i_E = (N_S - 1)/4 + 1$: per esempio $26$ con $N_S = 101$.
+
+Il motivo è il payoff: se l'angolo della call cade fra due nodi, la
+griglia non lo rappresenta esattamente, e la sua posizione rispetto ai
+nodi cambia al variare di $N_S$. L'errore cambia di conseguenza in modo
+irregolare, e l'ordine diventa difficile da misurare. Con lo strike su
+un nodo la convergenza è regolare.
+
+\begin{codice}[valori di $N_S$ e $N_t$ negli esperimenti]
+Gli esperimenti usano di solito $N_S - 1 = 100 \cdot 2^m$ ($N_S = 101$,
+$201$, $401$, \dots) e $N_t - 1 = 25 \cdot 2^m$ ($N_t = 26$, $51$,
+$101$, \dots): raddoppiando il numero di intervalli il passo si dimezza
+esattamente e lo strike resta un nodo. Le eccezioni sono poche: in
+\file{exp01} la convergenza in tempo usa $N_S = 100\,001$
+($\dS = 0{,}004$) e quella in $S$ $N_t = 2001$; \file{exp06} prova molti
+valori di $N_t$ intorno alla soglia di stabilità.
+\end{codice}
+
+% =====================================================================
+\section{Le derivate in \texorpdfstring{$S$}{S}}
+% =====================================================================
+
+Nei nodi interni ($i = 2, \dots, N_S - 1$) le derivate si approssimano
+con differenze \emph{centrate},\mf[derivate in $S$]{4.4.2}{68} come nel corso:
+\[
+  \pd{V}{S}(S_i) \approx \frac{U_{i+1} - U_{i-1}}{2\dS}, \qquad
+  \pdd{V}{S}(S_i) \approx \frac{U_{i+1} - 2U_i + U_{i-1}}{\dS^2}.
+\]
+
+\begin{approfondimento}[perché l'errore è $O(\dS^2)$]
+Con lo sviluppo di Taylor di $V$ intorno a $S_i$,\mf[ordine]{4.4.3}{70}
+\[
+  V(S_i \pm \dS) = V \pm \dS\, V' + \frac{\dS^2}{2} V'' \pm \frac{\dS^3}{6} V''' + \frac{\dS^4}{24} V'''' + \dots
+\]
+Sottraendo le due espansioni i termini pari si cancellano:
+$\bigl(V(S_i + \dS) - V(S_i - \dS)\bigr)/(2\dS) = V' + \frac{\dS^2}{6}V''' + \dots$
+Sommandole si cancellano quelli dispari:
+$\bigl(V(S_i + \dS) - 2V + V(S_i - \dS)\bigr)/\dS^2 = V'' + \frac{\dS^2}{12}V'''' + \dots$
+In entrambi i casi l'errore è proporzionale a $\dS^2$, \emph{purché le
+derivate terze e quarte siano limitate}. Nello strike, a $\tau = 0$,
+non lo sono: è per questo che la regolarità del payoff conta.
+\end{approfondimento}
+
+\subsection{L'operatore \texorpdfstring{$L$}{L}}
+
+Sostituendo le differenze centrate in $\mathcal{L}V$ si ottiene, in
+ogni nodo interno, una combinazione dei tre valori vicini:
+\begin{formula}[Operatore discreto]
+\begin{equation}
+  (LU)_i = \alpha_i U_{i-1} + \beta_i U_i + \gamma_i U_{i+1},
+  \label{eq:L}
+\end{equation}
+\[
+  \alpha_i = \frac{\sigma^2 S_i^2}{2\dS^2} - \frac{g S_i}{2\dS}, \qquad
+  \beta_i = -\frac{\sigma^2 S_i^2}{\dS^2} - r, \qquad
+  \gamma_i = \frac{\sigma^2 S_i^2}{2\dS^2} + \frac{g S_i}{2\dS}.
+\]
+\end{formula}
+
+$L$ è una matrice $N_S \times N_S$ \emph{tridiagonale}. Nelle righe di
+bordo ($i = 1$ e $i = N_S$) è nulla: lì il valore non viene da
+un'equazione, ma dalle condizioni di Dirichlet. Il problema
+semi-discreto è il sistema di equazioni ordinarie
+\[
+  \frac{\dd U}{\dd\tau} = LU \quad\text{(nodi interni)},
+  \qquad U_1, U_{N_S} \text{ dati dal bordo}.
+\]
+
+Tre proprietà di $L$ serviranno più avanti.
+\begin{enumerate}
+  \item \textbf{I coefficienti non dipendono da $\dS$ se scritti con
+        l'indice.} Con $S_i = (i - 1)\dS$ si ha
+        $\alpha_i = \frac12\sigma^2(i - 1)^2 - \frac12 g(i - 1)$ e
+        analoghi. I coefficienti crescono come $(i - 1)^2$: sono più
+        grandi vicino a $\Smax$, dove il coefficiente di diffusione
+        $\frac12\sigma^2 S^2$ è massimo. Gli autovalori di $L$ arrivano
+        quindi a valori dell'ordine di $-\sigma^2 (N_S - 1)^2$, e
+        crescono come $N_S^2$.
+  \item \textbf{Fuori diagonale i coefficienti sono positivi.}
+        $\alpha_i > 0$ se $\sigma^2(i - 1) > g$, vero per ogni
+        $i \ge 2$ con i nostri parametri ($0{,}09 > 0{,}02$); $\gamma_i > 0$
+        sempre, perché $g > 0$. Ne seguono la dominanza diagonale delle matrici
+        dello schema (\cref{sec:thomas}) e il fatto che $L$ è simile a
+        una matrice simmetrica, quindi ha autovalori reali
+        (\cref{sec:modello}).
+  \item \textbf{La somma di ogni riga interna è $-r$}:
+        $\alpha_i + \beta_i + \gamma_i = -r$. Applicata a un vettore
+        costante, $L$ dà solo lo sconto.
+\end{enumerate}
+
+\begin{codice}[\file{src/risolvi_theta.m}, costruzione di $L$]
+\begin{lstlisting}
+al = 0.5 * sig^2 * Svet.^2 / dS^2 - 0.5 * g * Svet / dS;
+be = -sig^2 * Svet.^2 / dS^2 - r;
+ga = 0.5 * sig^2 * Svet.^2 / dS^2 + 0.5 * g * Svet / dS;
+% nelle righe di bordo L e' nulla: li' valgono le condizioni di Dirichlet
+al([1, NS]) = 0;
+be([1, NS]) = 0;
+ga([1, NS]) = 0;
+\end{lstlisting}
+\file{Svet} è il vettore colonna dei nodi, \file{(0:NS - 1)' * dS}. I
+nomi \file{al}, \file{be}, \file{ga} stanno per $\alpha$, $\beta$,
+$\gamma$ (il codice è tutto ASCII). La matrice vera e propria si
+costruisce con \file{spdiags} nella sottofunzione \file{prepara}
+(\cref{sec:risolvi-theta}).
+\end{codice}
+
+\begin{richiamo}[lo schema implicito del corso]
+Nel corso le differenze centrate si mettono direttamente nello schema
+implicito,\mf[implicito]{4.6.1}{72} con le incognite al tempo nuovo:
+\[
+  a_i\,U_{i-1}^{k+1} + b_i\,U_i^{k+1} + c_i\,U_{i+1}^{k+1} = U_i^k,
+\]
+\[
+  a_i = g S_i\frac{\dt}{2\dS} - \frac12\sigma^2 S_i^2\frac{\dt}{\dS^2},
+  \quad
+  b_i = 1 + \sigma^2 S_i^2\frac{\dt}{\dS^2} + r\dt,
+  \quad
+  c_i = -g S_i\frac{\dt}{2\dS} - \frac12\sigma^2 S_i^2\frac{\dt}{\dS^2}.
+\]
+Confrontando con $\alpha_i$, $\beta_i$, $\gamma_i$:
+$a_i = -\dt\,\alpha_i$, $b_i = 1 - \dt\,\beta_i$, $c_i = -\dt\,\gamma_i$.
+\end{richiamo}
+
+\begin{osservazione}
+Il codice del laboratorio scrive proprio queste diagonali, con i nomi
+\file{ax}, \file{bx}, \file{cx}. Qui la matrice dello schema è
+$A = I - \theta\dt L$ (\cref{cap:theta}): con $\theta = 1$ le sue
+diagonali sono $-\dt\,\alpha_i$, $1 - \dt\,\beta_i$, $-\dt\,\gamma_i$,
+cioè quelle del laboratorio (lo dice il commento in testa a
+\file{risolvi_theta.m}, e il test~4 lo verifica). Separare $L$ dallo
+schema in tempo è ciò che permette di avere un solo solutore per tutti
+i $\theta$.
+\end{osservazione}
+
+% =====================================================================
+\section{Le greche sulla griglia}
+\label{sec:greche-griglia}
+% =====================================================================
+
+La soluzione numerica dà solo i prezzi nei nodi. Delta e Gamma, le
+derivate prima e seconda in $S$ (\cref{cap:problema}),\mf[definizioni]{3.10.1}{59}
+si ricavano con le stesse differenze centrate usate per l'equazione:
+\begin{formula}[Greche sulla griglia]
+\[
+  \Delta_i = \frac{U_{i+1} - U_{i-1}}{2\dS}, \qquad
+  \Gamma_i = \frac{U_{i+1} - 2U_i + U_{i-1}}{\dS^2},
+  \qquad i = 2, \dots, N_S - 1.
+\]
+\end{formula}
+Dove la soluzione è liscia sono accurate al secondo ordine in $\dS$.
+C'è però un'asimmetria importante: un errore $\varepsilon$ sul prezzo
+che cambia segno da un nodo all'altro (un ``dente di sega''
+$\varepsilon(-1)^i$) produce sul Gamma un errore
+$|\varepsilon(-1 - 2 - 1)|/\dS^2 = 4\varepsilon/\dS^2$. Con
+$\dS = 0{,}5$ un'oscillazione invisibile sul prezzo, $10^{-3}$, diventa
+$0{,}016$ sul Gamma, più del valore esatto. Il Gamma è quindi la greca
+più sensibile alle oscillazioni,\mf[Gamma e CN]{4.8.3}{78} ed è per questo che il progetto la
+guarda per prima.
+
+\begin{codice}[\file{src/greche_griglia.m}]
+\file{[Delta, Gamma] = greche_griglia(Svet, U)}: due righe vettoriali
+sugli indici \file{i = 2:n - 1}. Nei due nodi di bordo restituisce
+\file{NaN}, che le misure di errore saltano.
+\end{codice}
+
+% =====================================================================
+\section{Il payoff della binaria nello strike}
+\label{sec:binaria-nodo}
+% =====================================================================
+
+Il payoff della binaria salta da $0$ a $1$ proprio nel nodo $S = E$.
+Che valore dare al payoff in quel nodo? La scelta naturale nel codice,
+\texttt{S > E}, dà $0$. Il progetto usa invece $1/2$.
+
+Il motivo: il valore in un nodo rappresenta la soluzione su tutta la
+cella $[E - \dS/2, E + \dS/2]$ intorno al nodo, e la \emph{media} del
+payoff su quella cella è esattamente $1/2$. Con il valore $0$, invece,
+la griglia rappresenta di fatto una binaria con strike spostato di
+mezza cella, $E + \dS/2$. Poiché il prezzo dipende dallo strike in modo
+liscio, uno spostamento di $\dS/2$ produce un errore proporzionale a
+$\dS$: l'ordine in $S$ scende da $2$ a $1$, per tutti gli schemi.
+
+\begin{esempio}[l'effetto del valore nel nodo]
+\file{exp03}, parte 3: binaria, errore in $S_0 = E$ con
+$N_t - 1 = (N_S - 1)/4$, in tre casi: implicito con il nodo a $1/2$,
+Crank--Nicolson con Rannacher con il nodo a $1/2$ e con il nodo a $0$.
+\begin{center}
+\small
+\tabella{exp03-nodo}
+\end{center}
+Per Crank--Nicolson con Rannacher, con il nodo a $1/2$ i rapporti sono
+$4{,}00$ (ordine~$2$), con il nodo a $0$ sono $2{,}00$ (ordine~$1$); con
+$N_S = 1601$ l'errore con il nodo a $0$ è circa $1200$ volte più grande
+($1{,}6 \cdot 10^{-3}$ contro $1{,}3 \cdot 10^{-6}$). L'implicito, nella
+prima colonna, ha rapporti che scendono verso $2$: lì domina il suo
+errore in tempo.
+\end{esempio}
+
+\begin{codice}[\file{src/risolvi_theta.m}, sottofunzione \file{payoff}]
+\begin{lstlisting}
+case 'binaria'
+    V = double(S > E);
+    V(abs(S - E) < 1e-12 * E) = binNodo;
+\end{lstlisting}
+\file{binNodo} vale $1/2$ per default; si cambia con il campo
+\file{par.binNodo}, ed è quello che fa \file{exp03} nella parte~3. Il
+confronto con una tolleranza, invece di \file{S == E}, evita problemi di
+arrotondamento nel calcolo dei nodi.
+\end{codice}
+
+% =====================================================================
+\section*{Domande di verifica}
+\addcontentsline{toc}{section}{Domande di verifica}
+% =====================================================================
+
+\begin{enumerate}[label=\textbf{\thechapter.\arabic*}, leftmargin=2.6em]
+\item Con $\Smax = 4E$ e $N_S = 801$, qual è l'indice del nodo dello
+      strike? Perché $N_S = 800$ non andrebbe bene?
+\item Verificare che $\alpha_i + \beta_i + \gamma_i = -r$. Che cosa
+      significa per un'opzione il cui prezzo non dipende da $S$?
+\item Un'oscillazione $\pm 10^{-4}$ sul prezzo, con $\dS = 0{,}25$,
+      quanto errore produce al massimo sul Gamma calcolato sulla
+      griglia?
+\item Perché con il payoff della binaria uguale a $0$ nel nodo dello
+      strike l'errore diventa di ordine $1$ in $\dS$?
+\end{enumerate}

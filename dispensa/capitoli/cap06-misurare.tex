@@ -1,0 +1,194 @@
+\chapter{Come si misura l'errore}
+\label{cap:misurare}
+
+In questo capitolo:
+\begin{itemize}
+  \item definiamo le due misure di errore del progetto e vediamo perché
+        servono entrambe;
+  \item vediamo come si stima l'ordine di convergenza dai rapporti fra
+        errori;
+  \item vediamo come si separano l'errore in tempo e quello in $S$, e
+        che cosa succede se non ci si riesce;
+  \item riassumiamo il percorso dai test alle tabelle.
+\end{itemize}
+
+% =====================================================================
+\section{Due misure di errore}
+% =====================================================================
+
+Il riferimento è sempre la formula esatta (\file{bs_esatta}) valutata
+negli stessi nodi della soluzione numerica. Le misure usate sono due.
+
+\begin{itemize}
+  \item \textbf{Errore in $S_0$}: $|U_{i_0} - V(S_0)|$ nel nodo
+        $S_0 = E$. È il numero che interessa a chi prezza l'opzione, ed
+        è la misura giusta per stimare l'ordine (un solo punto, nessun
+        massimo che salta da un nodo all'altro).
+  \item \textbf{Errore massimo su un intervallo}:\mf[MaxError]{4.7.3}{75}
+        $\max_i |U_i - V(S_i)|$ sui nodi di $[E/2, 3E/2]$, per il prezzo
+        e per le greche. È quello che rivela le oscillazioni intorno
+        allo strike e le instabilità.
+\end{itemize}
+
+\begin{attenzione}[l'errore in un punto può ingannare]
+Nello strike le oscillazioni di Crank--Nicolson con la binaria quasi si
+annullano, e l'instabilità dell'esplicito nasce lontano (in $S = 388$).
+In entrambi i casi l'errore in $S_0 = E$ sembra normale mentre altrove
+la soluzione è sbagliata di ordini di grandezza. Gli esperimenti sulle
+greche, sulla binaria e sull'esplicito usano quindi l'errore massimo.
+\end{attenzione}
+
+Perché $[E/2, 3E/2]$ e non tutta la griglia? Lontano dallo strike la
+soluzione è liscia e l'errore piccolo; vicino a $\Smax$ conterebbe anche
+l'errore di troncamento del dominio, che non riguarda gli schemi in
+tempo. L'intervallo contiene tutta la zona in cui l'opzione ``vive''.
+
+\begin{codice}[\file{src/errore_griglia.m}]
+\file{[eMax, eS0] = errore_griglia(Svet, Unum, Uesatta, S0)} restituisce
+l'errore massimo su tutta la griglia (il MaxError del corso, calcolato
+da \file{risolvifdthomas.m} del laboratorio e usato nei test) e l'errore nel
+nodo $S_0$; se $S_0$ non è un nodo si ferma con un errore. I nodi con
+\file{NaN} (le greche ai bordi) sono saltati. L'errore massimo su
+$[E/2, 3E/2]$ si calcola invece negli esperimenti, con una maschera:
+\begin{lstlisting}
+k = Sv >= 0.5 * par.E & Sv <= 1.5 * par.E;
+eV = max(abs(U(k) - Ue(k)));
+\end{lstlisting}
+\end{codice}
+
+% =====================================================================
+\section{Stimare l'ordine}
+% =====================================================================
+
+\begin{richiamo}[i rapporti nel corso]
+Nel corso\mf[rapporti $\approx 2$]{1.3.6}{10} l'ordine si verifica allo stesso modo. Per i
+metodi di Eulero il rapporto fra errori successivi tende a $2$
+dimezzando il passo. Per lo schema implicito di Black--Scholes, con
+$\text{MaxError} \approx C_S\dS^2 + C_t\dt$, si moltiplica $N_S$ per
+circa~$2$ e $N_t$ per circa~$4$: entrambi i termini si dividono
+per~$4$, e anche l'errore.\mf[rapporti $\approx 4$]{4.7.3}{75} Per Crank--Nicolson basta
+raddoppiare entrambi.
+\end{richiamo}
+
+Se l'errore si comporta come $e(h) \approx Ch^p$, dimezzando il passo
+\[
+  \frac{e(h)}{e(h/2)} \approx 2^p, \qquad p \approx \log_2\frac{e(h)}{e(h/2)} .
+\]
+Il rapporto fra due errori successivi è quindi un ``termometro''
+dell'ordine: circa $2$ per l'ordine~$1$, circa $4$ per l'ordine~$2$.
+Tutte le tabelle del progetto riportano accanto a ogni errore il
+rapporto con quello della riga precedente.
+
+\begin{formula}[Lettura dei rapporti]
+\[
+  \frac{e(h)}{e(h/2)} \approx 2 \ \Rightarrow\ \text{ordine } 1, \qquad
+  \frac{e(h)}{e(h/2)} \approx 4 \ \Rightarrow\ \text{ordine } 2 .
+\]
+Un rapporto che scende verso $1$ indica che l'errore non diminuisce più
+(domina un'altra fonte); un rapporto sotto $1$ che l'errore
+\emph{cresce} raffinando.
+\end{formula}
+
+Sui grafici in scala logaritmica la stessa informazione è la
+pendenza: le rette di riferimento ``pendenza~1'' e ``pendenza~2''
+disegnate negli esperimenti servono a confrontarla a colpo d'occhio.
+
+\begin{codice}[\file{src/stampa_tabella.m}]
+\file{stampa_tabella(titolo, nomeN, Nv, err, nomi)} stampa una tabella
+con una riga per griglia e, per ogni schema, l'errore e il rapporto
+\file{err(j - 1, s) / err(j, s)}. Il formato è fisso, perché
+\file{relazione/genera_tabelle.py} lo rilegge per produrre le tabelle
+LaTeX: se lo si cambia, va aggiornato anche lo script.
+\end{codice}
+
+% =====================================================================
+\section{Separare l'errore in tempo da quello in \texorpdfstring{$S$}{S}}
+\label{sec:separare}
+% =====================================================================
+
+L'errore totale contiene entrambi i contributi,
+$e \approx C_S\dS^2 + C_t\dt^p$ (\cref{sec:troncamento}), più quello di
+troncamento del dominio,\mf[tre fonti]{4.7.1}{74} trascurabile con $\Smax = 4E$:
+sono le tre fonti di errore del corso. Per misurare l'ordine in tempo si
+fissa una griglia in $S$ molto fine e si raffina solo in tempo: finché
+$C_t\dt^p \gg C_S\dS^2$, l'errore misura il solo termine in tempo. Per
+l'ordine in $S$ si fa il contrario.
+
+\begin{attenzione}[il pavimento dell'errore]
+Il termine fissato non è zero: è un \emph{pavimento} sotto il quale
+l'errore totale non può scendere. Quando l'errore raffinato lo
+raggiunge, i rapporti scendono verso $1$ e non misurano più nulla. Più
+lo schema è accurato, prima si arriva al pavimento.
+\end{attenzione}
+
+\begin{esempio}[la storia di \file{exp01}]
+Nella prima versione di \file{exp01} la convergenza in tempo usava
+$N_S = 4001$ ($\dS = 0{,}1$). L'errore in $S$ era circa
+$1{,}5 \cdot 10^{-5}$ (si stima dalla tabella della convergenza in $S$),
+e Crank--Nicolson con Rannacher lo raggiungeva dopo pochi raddoppi di
+$N_t$: i suoi rapporti erano $3{,}92$, $3{,}68$, $3{,}04$, $2{,}04$,
+$1{,}35$. Solo i primi due erano vicini a $4$.
+Portando la griglia a $N_S = 100\,001$ ($\dS = 0{,}004$) l'errore in
+$S$ scende di $625$ volte, e i rapporti diventano $4{,}00$ su tutti i
+punti (\cref{sec:convergenza}). Il costo: ogni passo risolve un sistema
+$25$ volte più grande, e \file{exp01} diventa l'esperimento più lungo.
+\end{esempio}
+
+Un'alternativa, che non richiede una griglia enorme, sarebbe misurare
+l'errore rispetto a una soluzione \emph{numerica} di riferimento sulla
+stessa griglia in $S$ e con $\dt$ piccolissimo: la differenza contiene
+solo l'errore in tempo. Il progetto ha preferito tenere sempre la
+formula esatta come riferimento.
+
+% =====================================================================
+\section{Dai test alle tabelle}
+% =====================================================================
+
+\file{main.m} esegue nell'ordine:
+\begin{enumerate}
+  \item \file{test_tutti}: 22 controlli; se uno fallisce si ferma tutto
+        e gli esperimenti non partono;
+  \item \file{exp01_convergenza}, \dots, \file{exp06_esplicito}.
+\end{enumerate}
+Tutto quello che viene stampato finisce anche in
+\file{relazione/output-main.txt} (con \texttt{diary}), le figure in
+\file{fig/} (con \file{salva_figura}). \file{genera_tabelle.py} legge
+l'output, si rifiuta di proseguire se non trova ``Tutti i test
+superati.'', e scrive una tabella LaTeX per ogni tabella stampata.
+
+\begin{center}
+\small
+\begin{tabular}{@{}cl@{}}
+  \toprule
+  Test & Che cosa controlla \\
+  \midrule
+  1 & \file{thomas.m} contro \texttt{\textbackslash} su un sistema casuale \\
+  2 & parità put-call con dividendi \\
+  3 & Delta, Gamma, Theta, Vega esatti contro derivate numeriche (12 controlli) \\
+  4 & con $\theta = 1$ si riproduce \file{risolvifdthomas.m} (4 controlli) \\
+  5 & Thomas e \texttt{\textbackslash} coincidono nel solutore ($\theta = 1$, $1/2$) \\
+  6 & Crank--Nicolson con Rannacher batte l'implicito (2 controlli) \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+I test~2 e~3 garantiscono il riferimento, il~4 il legame con il
+laboratorio, il~5 le due vie di soluzione, il~6 che Rannacher funzioni.
+
+% =====================================================================
+\section*{Domande di verifica}
+\addcontentsline{toc}{section}{Domande di verifica}
+% =====================================================================
+
+\begin{enumerate}[label=\textbf{\thechapter.\arabic*}, leftmargin=2.6em]
+\item Un errore passa da $3{,}2 \cdot 10^{-4}$ a $8{,}1 \cdot 10^{-5}$
+      dimezzando il passo. Qual è l'ordine stimato?
+\item Perché la convergenza in tempo si misura con una griglia in $S$
+      molto fine? Che cosa si vede nei rapporti se la griglia non è
+      abbastanza fine?
+\item Perché l'errore in $S_0 = E$ non basta a giudicare lo schema
+      esplicito?
+\item Con $N_S = 4001$ l'errore in $S$ era circa $1{,}5 \cdot 10^{-5}$.
+      Perché con $N_S = 100\,001$ ci si aspetta che scenda di circa
+      $625$ volte?
+\end{enumerate}

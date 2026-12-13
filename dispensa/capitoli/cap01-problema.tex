@@ -1,0 +1,276 @@
+\chapter{Il problema e la soluzione esatta}
+\label{cap:problema}
+
+In questo capitolo:
+\begin{itemize}
+  \item scriviamo l'equazione di Black--Scholes come problema ai valori
+        iniziali nella variabile $\tau = T - t$;
+  \item definiamo le tre opzioni del progetto (call, put, binaria) e le
+        loro condizioni al bordo;
+  \item riportiamo la soluzione esatta e le greche in forma chiusa, che
+        sono il riferimento di tutti gli esperimenti.
+\end{itemize}
+
+% =====================================================================
+\section{L'equazione in avanti}
+% =====================================================================
+
+Il prezzo $V(S, t)$ di un'opzione europea su un sottostante che paga un
+dividendo continuo $q$ risolve,\mf[dividendi]{3.9.2}{58} nel modello di Black--Scholes,
+\[
+  \pd{V}{t} + \frac12\sigma^2 S^2 \pdd{V}{S} + (r - q) S \pd{V}{S} - rV = 0,
+  \qquad V(S, T) = \Payoff(S).
+\]
+\begin{richiamo}[da dove viene l'equazione]
+Nel corso l'equazione si ricava senza dividendi\mf[derivazione]{3.4.3}{39} con un
+portafoglio coperto: si compra l'opzione e si vendono $\Delta$ unità
+di sottostante, $\pi = V - \Delta S$. Per il lemma di Itô
+\[
+  \dd\pi = \pd{V}{t}\dd t + \pd{V}{S}\dd S
+  + \frac12\sigma^2S^2\pdd{V}{S}\dd t - \Delta\,\dd S ,
+\]
+e con la scelta $\Delta = \partial V/\partial S$ i termini in $\dd S$,
+gli unici aleatori, si cancellano. Un portafoglio senza rischio deve
+rendere il tasso privo di rischio, $\dd\pi = r\pi\,\dd t$: ne viene
+l'equazione con $q = 0$. Con il dividendo continuo cambia solo il
+coefficiente del termine in $\partial V/\partial S$, che diventa
+$r - q$; lo sconto resta al tasso~$r$.
+\end{richiamo}
+
+La condizione è data alla scadenza $T$, e la soluzione va trovata
+\emph{all'indietro}.\mf[problema in $\tau$]{4.2}{66} Come nel corso, si passa al tempo alla scadenza
+$\tau = T - t$: poiché $\partial V/\partial t = -\partial V/\partial\tau$,
+il problema diventa un problema ai valori iniziali, che si risolve
+\emph{in avanti} partendo dal payoff. Con un piccolo abuso di notazione
+continuiamo a chiamare $V$ il prezzo anche come funzione di $S$ e
+$\tau$.
+
+\begin{formula}[Black--Scholes in $\tau = T - t$]
+\begin{equation}
+  \pd{V}{\tau} = \frac12\sigma^2 S^2 \pdd{V}{S} + g S \pd{V}{S} - rV,
+  \qquad V(S, 0) = \Payoff(S), \qquad g = r - q .
+  \label{eq:bs}
+\end{equation}
+Il prezzo di oggi è $V(S, \tau = T)$.
+\end{formula}
+
+Il lato destro è un operatore che agisce solo sulla variabile $S$; lo
+chiameremo $\mathcal{L}$:
+\[
+  \mathcal{L}V = \frac12\sigma^2 S^2 \pdd{V}{S} + g S \pd{V}{S} - rV,
+  \qquad\text{e quindi}\qquad \pd{V}{\tau} = \mathcal{L}V .
+\]
+Scritta così, l'equazione ricorda un'equazione differenziale ordinaria
+$y' = \lambda y$, con l'operatore $\mathcal{L}$ al posto del numero
+$\lambda$. Dopo la discretizzazione in $S$ diventerà davvero un sistema
+di equazioni ordinarie, e questa analogia guiderà tutta l'analisi degli
+schemi in tempo (\cref{cap:stabilita}).
+I tre termini di $\mathcal{L}$ hanno un ruolo diverso:
+
+\begin{itemize}
+  \item $\frac12\sigma^2 S^2 V_{SS}$ è un termine di \emph{diffusione},
+        come nell'equazione del calore, con coefficiente
+        $\frac12\sigma^2 S^2$ che cresce con $S$: è lui a smussare il
+        payoff e a decidere la stabilità;
+  \item $g S V_S$ è un termine di \emph{trasporto};
+  \item $-rV$ è lo \emph{sconto}.
+\end{itemize}
+
+% =====================================================================
+\section{Le opzioni del progetto}
+% =====================================================================
+
+\begin{itemize}
+  \item \textbf{Call}: $\Payoff(S) = \max(S - E, 0)$. Il payoff è
+        continuo ma ha un \emph{angolo} in $S = E$: la derivata prima
+        salta da $0$ a $1$, la derivata seconda è una delta di Dirac.
+  \item \textbf{Put}: $\Payoff(S) = \max(E - S, 0)$, con lo stesso
+        angolo. Il progetto la usa solo nei test (parità put-call).
+  \item \textbf{Binaria} (cash-or-nothing call): paga $1$ se $S_T > E$
+        e $0$ altrimenti.\mf[binarie]{3.3.2}{35} Il payoff è \emph{discontinuo} in $S = E$.
+\end{itemize}
+
+La regolarità del payoff nello strike è il filo conduttore del
+progetto: un angolo (call) o un salto (binaria) contiene componenti di
+tutte le frequenze, e gli schemi numerici le trattano in modo molto
+diverso (\cref{sec:alte-frequenze}).
+
+\subsection{Condizioni al bordo}
+
+Il dominio $S \in [0, +\infty)$ si tronca a $[0, \Smax]$ con
+$\Smax = 4E$,\mf[troncamento]{4.3.1}{66} e ai due estremi si impone il valore della soluzione
+(condizioni di Dirichlet). In $S = 0$ il sottostante resta a zero per
+sempre; per $S$ molto grande l'opzione sarà quasi certamente in the
+money (call e binaria) o out of the money (put), e il prezzo è quello di
+un contratto con flussi noti:
+
+\begin{formula}[Condizioni al bordo, in funzione di $\tau$]
+\[
+\begin{array}{lll}
+  \text{call:}    & V(0, \tau) = 0,              & V(\Smax, \tau) = \Smax e^{-q\tau} - E e^{-r\tau}, \\[1mm]
+  \text{put:}     & V(0, \tau) = E e^{-r\tau},   & V(\Smax, \tau) = 0, \\[1mm]
+  \text{binaria:} & V(0, \tau) = 0,              & V(\Smax, \tau) = e^{-r\tau}.
+\end{array}
+\]
+\end{formula}
+
+Per la call in $\Smax$ si usa il valore di un forward\mf[bordo]{3.9.3}{58} (comprare il
+sottostante, che rende $q$, e pagare $E$ a scadenza). La condizione in
+$\Smax$ è esatta solo asintoticamente: introduce un piccolo errore di
+\emph{troncamento del dominio}, trascurabile con $\Smax = 4E$ e i
+parametri del progetto.
+
+\begin{codice}[\file{src/risolvi_theta.m}]
+Le condizioni al bordo sono nella sottofunzione \file{bordo(tipo, Smax, tau, par)},
+che restituisce i due valori \file{v0} e \file{vmax} all'istante
+\file{tau}. Il payoff è nella sottofunzione \file{payoff}.
+\end{codice}
+
+% =====================================================================
+\section{I parametri del problema test}
+% =====================================================================
+
+Tutti gli esperimenti usano gli stessi dati, quelli del file
+\file{dati.m} del laboratorio:
+\[
+  S_0 = 100, \quad E = 100, \quad \sigma = 0{,}3, \quad r = 0{,}05,
+  \quad q = 0{,}03, \quad T = 1 .
+\]
+L'opzione è \emph{at the money} ($S_0 = E$): il punto in cui si legge il
+prezzo coincide con il punto in cui il payoff non è liscio, che è il
+caso più difficile per gli schemi numerici.
+
+\begin{codice}[\file{src/parametri.m}]
+\file{par = parametri()} restituisce una struttura con i campi
+\file{S0}, \file{E}, \file{sig}, \file{r}, \file{q}, \file{T}. Ogni
+esperimento comincia con questa chiamata, e passa \file{par} a
+\file{risolvi_theta} e a \file{bs_esatta}. La binaria ha un campo
+facoltativo in più, \file{par.binNodo} (\cref{sec:binaria-nodo}).
+\end{codice}
+
+% =====================================================================
+\section{Soluzione esatta e greche}
+% =====================================================================
+
+Per le opzioni europee l'equazione~\eqref{eq:bs} ha soluzione in forma
+chiusa.\mf[formule]{3.9.2}{58} Posto
+\[
+  d_{1,2} = \frac{\ln(S/E) + (r - q \pm \sigma^2/2)\tau}{\sigma\sqrt{\tau}},
+\]
+si ha:
+
+\begin{formula}[Prezzi esatti]
+\[
+\begin{aligned}
+  \text{call:}    \quad & V = S e^{-q\tau} N(d_1) - E e^{-r\tau} N(d_2), \\
+  \text{put:}     \quad & V = E e^{-r\tau} N(-d_2) - S e^{-q\tau} N(-d_1), \\
+  \text{binaria:} \quad & V = e^{-r\tau} N(d_2).
+\end{aligned}
+\]
+\end{formula}
+
+Le \emph{greche} sono le derivate del prezzo rispetto alle variabili e
+ai parametri.\mf[greche]{3.10}{59} Il progetto si concentra sulle due derivate in $S$:
+\begin{itemize}
+  \item il \textbf{Delta}, $\Delta = \partial V/\partial S$, è il
+        numero di unità di sottostante del portafoglio di copertura;
+  \item il \textbf{Gamma}, $\Gamma = \partial^2 V/\partial S^2$, dice
+        quanto in fretta cambia il Delta, cioè quanto spesso va
+        ribilanciata la copertura.
+\end{itemize}
+
+\begin{formula}[Delta e Gamma esatti]
+\[
+\begin{aligned}
+  \text{call:}    \quad & \Delta = e^{-q\tau} N(d_1), &
+                          \Gamma &= \frac{e^{-q\tau} n(d_1)}{S\sigma\sqrt{\tau}}, \\
+  \text{put:}     \quad & \Delta = e^{-q\tau}\bigl(N(d_1) - 1\bigr), &
+                          \Gamma &= \frac{e^{-q\tau} n(d_1)}{S\sigma\sqrt{\tau}}, \\
+  \text{binaria:} \quad & \Delta = \frac{e^{-r\tau} n(d_2)}{S\sigma\sqrt{\tau}}, &
+                          \Gamma &= -\frac{e^{-r\tau} n(d_2)\, d_1}{S^2\sigma^2\tau}.
+\end{aligned}
+\]
+\end{formula}
+
+Le formule di call e put sono quelle del corso;\mf[formule greche]{3.10.2}{60}
+il Delta della put vi è scritto $-e^{-q\tau}N(-d_1)$, che è lo stesso
+perché $N(-d_1) = 1 - N(d_1)$. Quelle della binaria non sono nel corso:
+si ottengono derivando $e^{-r\tau}N(d_2)$ con la regola della catena,
+usando $n'(x) = -x\,n(x)$, $\partial d_2/\partial S = 1/(S\sigma\sqrt\tau)$
+e $d_2 + \sigma\sqrt\tau = d_1$.
+
+Il Gamma della call (e della put), come funzione di $S$, ha la forma di
+una densità lognormale: è positivo, ha un picco vicino allo strike e tende a zero lontano. Con i
+parametri del progetto il massimo è circa $0{,}0144$ (in
+$S \approx 86$), e nello strike vale $0{,}0126$. Il Delta della binaria
+ha la stessa forma, con massimo circa $0{,}0129$. Sono le scale con cui
+confrontare gli errori sulle greche: un errore di $0{,}2$ sul Gamma
+della call è più di dieci volte il valore stesso.
+
+Il codice calcola anche Theta ($\partial V/\partial t$) e Vega
+($\partial V/\partial\sigma$), che servono solo nei test.
+
+\begin{codice}[\file{src/bs_esatta.m}]
+\file{[V, Delta, Gamma, Theta, Vega] = bs_esatta(tipo, S, par, tau)},
+con \file{tipo} uguale a \file{'call'}, \file{'put'} o \file{'binaria'}
+e \file{S} un vettore (di solito i nodi della griglia); se \file{tau}
+manca si usa \file{par.T}. Due dettagli:
+\begin{itemize}
+  \item la funzione di ripartizione è scritta con \texttt{erfc},
+        $N(x) = \frac12\operatorname{erfc}(-x/\sqrt2)$, così il codice
+        non dipende dal toolbox di statistica (né, in Octave, dal
+        pacchetto \texttt{statistics});
+  \item in $S = 0$ le formule contengono $\ln 0$: lì si usano i limiti
+        (per la call $V = \Delta = 0$, per la put $V = E e^{-r\tau}$ e
+        $\Delta = -e^{-q\tau}$).
+\end{itemize}
+Theta è la derivata rispetto al tempo di calendario $t$, quindi
+$\Theta = -\partial V/\partial\tau$.
+\end{codice}
+
+\subsection{Come si verifica la soluzione esatta}
+
+Tutti gli errori del progetto sono misurati rispetto a
+\file{bs_esatta}: un errore lì renderebbe sbagliato tutto il resto.
+Per questo i primi test controllano le formule in due modi
+indipendenti.
+
+\begin{itemize}
+  \item \textbf{Parità put-call con dividendi}:\mf[parità]{5.2}{82}
+        $C - P = S e^{-q\tau} - E e^{-r\tau}$ su 50 valori di $S$
+        (test~2, scarto $2{,}8 \cdot 10^{-14}$).
+  \item \textbf{Greche contro derivate numeriche delle formule}: per
+        call, put e binaria, Delta, Gamma, Theta e Vega esatti si
+        confrontano con differenze centrate applicate alle formule di
+        prezzo, con passo $h = 10^{-3}$ (e $10^{-4}$ per la Vega). Le
+        differenze centrate hanno errore $O(h^2)$: le tolleranze vanno da
+        $10^{-6}$ a $10^{-4}$, e gli scarti osservati da $10^{-11}$ a
+        $10^{-6}$ (test~3).
+\end{itemize}
+
+Il secondo controllo è utile perché le formule delle greche si
+ricavano a mano e un segno sbagliato è facile; le differenze finite
+sulle formule di prezzo non possono avere lo stesso errore.
+
+\begin{codice}[\file{test/test_tutti.m}, test 2 e 3]
+La funzione \file{controlla(nome, valore, tol)} stampa \texttt{OK} con
+il valore misurato, oppure si ferma con un errore se
+\file{valore > tol}. L'output dei test è la prima parte di
+\file{relazione/output-main.txt}.
+\end{codice}
+
+% =====================================================================
+\section*{Domande di verifica}
+\addcontentsline{toc}{section}{Domande di verifica}
+% =====================================================================
+
+\begin{enumerate}[label=\textbf{\thechapter.\arabic*}, leftmargin=2.6em]
+\item Perché si risolve l'equazione in $\tau = T - t$ invece che in
+      $t$? In quale istante $\tau$ si legge il prezzo di oggi?
+\item Da dove viene la condizione al bordo della call in $\Smax$? E
+      quella della binaria?
+\item Perché il progetto sceglie $S_0 = E$? Che cosa cambierebbe con
+      un'opzione molto in the money?
+\item Perché per verificare le greche esatte si usano le differenze
+      finite sulle formule di prezzo, e non la soluzione numerica?
+\end{enumerate}

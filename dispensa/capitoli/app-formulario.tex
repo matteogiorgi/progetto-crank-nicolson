@@ -1,0 +1,72 @@
+\chapter{Formulario}
+\label{app:formulario}
+
+\paragraph{Problema.} Con $\tau = T - t$, $g = r - q$:
+\[
+  \pd{V}{\tau} = \frac12\sigma^2S^2\pdd{V}{S} + gS\pd{V}{S} - rV,
+  \qquad V(S, 0) = \Payoff(S), \qquad S \in [0, \Smax],\ \Smax = 4E.
+\]
+
+\paragraph{Bordo.} Call: $V(0) = 0$, $V(\Smax) = \Smax e^{-q\tau} - Ee^{-r\tau}$.
+Put: $V(0) = Ee^{-r\tau}$, $V(\Smax) = 0$. Binaria: $V(0) = 0$,
+$V(\Smax) = e^{-r\tau}$.
+
+\paragraph{Soluzione esatta.}
+$d_{1,2} = \bigl(\ln(S/E) + (r - q \pm \sigma^2/2)\tau\bigr)/(\sigma\sqrt\tau)$.
+\[
+\begin{aligned}
+  \text{call:}    \quad & V = Se^{-q\tau}N(d_1) - Ee^{-r\tau}N(d_2), &
+    \Delta &= e^{-q\tau}N(d_1), & \Gamma &= \frac{e^{-q\tau}n(d_1)}{S\sigma\sqrt\tau}, \\
+  \text{binaria:} \quad & V = e^{-r\tau}N(d_2), &
+    \Delta &= \frac{e^{-r\tau}n(d_2)}{S\sigma\sqrt\tau}, & \Gamma &= -\frac{e^{-r\tau}n(d_2)d_1}{S^2\sigma^2\tau}.
+\end{aligned}
+\]
+
+\paragraph{Griglia.} $S_i = (i - 1)\dS$, $\dS = \Smax/(N_S - 1)$;
+$\dt = T/(N_t - 1)$. Strike su un nodo: $N_S - 1$ multiplo di $4$.
+
+\paragraph{Operatore.} $(LU)_i = \alpha_iU_{i-1} + \beta_iU_i + \gamma_iU_{i+1}$,
+\[
+  \alpha_i, \gamma_i = \frac{\sigma^2S_i^2}{2\dS^2} \mp \frac{gS_i}{2\dS},
+  \qquad \beta_i = -\frac{\sigma^2S_i^2}{\dS^2} - r,
+  \qquad \alpha_i + \beta_i + \gamma_i = -r.
+\]
+
+\paragraph{Greche sulla griglia.}
+$\Delta_i = (U_{i+1} - U_{i-1})/(2\dS)$,
+$\Gamma_i = (U_{i+1} - 2U_i + U_{i-1})/\dS^2$. Un dente di sega
+$\pm\varepsilon$ sul prezzo dà $4\varepsilon/\dS^2$ sul Gamma.
+
+\paragraph{$\theta$-schema.}
+$(I - \theta\dt L)U^{k+1} = \bigl(I + (1 - \theta)\dt L\bigr)U^k$;
+$\theta = 0$ esplicito, $1$ implicito, $1/2$ Crank--Nicolson. Errore
+$O(\dS^2 + \dt)$, per Crank--Nicolson $O(\dS^2 + \dt^2)$ (con dati
+lisci).
+
+\paragraph{Fattore di amplificazione.}
+$R(z) = \bigl(1 + (1 - \theta)z\bigr)/(1 - \theta z)$, $z = \lambda\dt$.
+Per $z \to -\infty$: esplicito $-\infty$, implicito $0$,
+Crank--Nicolson $-1$.
+
+\paragraph{Nello strike.} $x = \sigma^2E^2\dt/\dS^2$;
+$g_{\text{esp}} = 1 - 2x$, $g_{\text{imp}} = 1/(1 + 2x)$,
+$g_{\text{CN}} = (1 - x)/(1 + x)$; smorzamento totale
+$|g|^{N_t - 1} \approx e^{-2(N_t - 1)/x}$ per Crank--Nicolson con $x$
+grande.
+
+\paragraph{Esplicito.} Stabile se $\dt \le 2/|\lambda_{\min}(L)|$.
+Stime: nello strike $N_t \ge \sigma^2(E/\dS)^2T + 1$ (sbagliata di un
+fattore fra $14$ e $16$); su $\Smax$ $N_t \ge \sigma^2(\Smax/\dS)^2T + 1$
+(sufficiente, prudente del $3$--$12\%$).
+
+\paragraph{Rannacher.} Primi $n_R$ passi sostituiti da due mezzi passi
+impliciti; nello strike il dente di sega è ridotto di $(1 + x)^{-2n_R}$.
+L'ordine resta $2$, la costante cresce con $n_R$. Nel progetto
+$n_R = 2$.
+
+\paragraph{Ordine dai rapporti.} $e(h)/e(h/2) \approx 2^p$: $2$ ordine
+$1$, $4$ ordine $2$.
+
+\paragraph{Costo per un errore $\varepsilon$.} Implicito
+$N_t \propto N_S^2$, costo $\propto \varepsilon^{-3/2}$;
+Crank--Nicolson $N_t \propto N_S$, costo $\propto \varepsilon^{-1}$.
