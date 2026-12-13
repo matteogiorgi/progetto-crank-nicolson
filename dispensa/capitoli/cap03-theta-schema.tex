@@ -151,7 +151,9 @@ fretta. È esattamente ciò che può non succedere
 (\cref{sec:alte-frequenze}).
 \end{attenzione}
 
-Una conseguenza pratica:\mf[$N_S \times 2$, $N_t \times 4$]{4.7.3}{75} per bilanciare i due termini dell'errore,
+Una conseguenza pratica:\mf[$N_S \times 2$, $N_t \times 4$]{4.7.3}{75} conviene che i due termini dell'errore siano
+dello stesso ordine, perché se uno domina i nodi spesi per ridurre
+l'altro sono sprecati. Per bilanciarli
 l'implicito deve scegliere $\dt \propto \dS^2$, cioè $N_t$ che cresce
 come $N_S^2$; a Crank--Nicolson basta $\dt \propto \dS$, cioè $N_t$
 proporzionale a $N_S$. Il laboratorio lo mostra con
@@ -206,14 +208,22 @@ function [Svet, U] = risolvi_theta(tipo, par, NS, Nt, Smax, theta, nRann, risolu
 \end{center}
 
 Negli esperimenti da \file{exp01} a \file{exp04} gli schemi sono
-descritti da una struttura, e il ciclo sugli schemi è sempre lo stesso:
-\Needspace{5\baselineskip}
+descritti da un vettore di strutture, e il ciclo sugli schemi è sempre
+lo stesso (qui da \file{exp01}):
+\Needspace{9\baselineskip}
 \begin{lstlisting}
 nomi = {'implicito', 'Crank-Nicolson', 'CN + Rannacher'};
 schemi = struct('nome', nomi, 'theta', {1, 0.5, 0.5}, 'nRann', {0, 0, 2});
 ...
-[Sv, U] = risolvi_theta('call', par, NS, Nt, Smax, sc.theta, sc.nRann);
+for s = 1:ns
+    sc = schemi(s);
+    [Sv, U] = risolvi_theta('call', par, NS, NtV(j), Smax, sc.theta, sc.nRann);
+    ...
+end
 \end{lstlisting}
+Passando a \file{struct} delle celle con tre elementi si ottiene un
+vettore di tre strutture, una per schema: \file{schemi(2).theta} vale
+\file{0.5}, \file{schemi(3).nRann} vale \file{2}.
 
 \subsection{Il corpo della funzione}
 
@@ -238,8 +248,9 @@ end
 \paragraph{3. Payoff.} \file{U = payoff(tipo, Svet, par.E, binNodo)} è
 la condizione iniziale a $\tau = 0$.
 
-\Needspace{12\baselineskip}
-\paragraph{4. Ciclo in tempo.}
+\Needspace{14\baselineskip}
+\paragraph{4. Ciclo in tempo.} A ogni passo si avanza da $\tau_k$ a
+$\tau_{k+1} = \tau_k + \dt$, partendo dal payoff:
 \begin{lstlisting}
 for k = 1:Nt - 1
     tau0 = (k - 1) * dt;

@@ -210,13 +210,14 @@
 \newcommand{\etichettacap}{\@chapapp}
 \makeatother
 \usepackage{titlesec}
+% titoli allineati a sinistra: niente parole spezzate a fine riga
 \titleformat{\chapter}[display]
-  {\normalfont\bfseries\color{inchiostro}}
+  {\normalfont\bfseries\color{inchiostro}\raggedright}
   {\large\color{blu}\MakeUppercase{\etichettacap}~\thechapter}
   {0.4em}{\Huge}[\vspace{0.3em}{\color{blu}\titlerule[1.2pt]}]
 \titlespacing*{\chapter}{0pt}{-20pt}{24pt}
-\titleformat{\section}{\normalfont\Large\bfseries\color{inchiostro}}{\color{blu}\thesection}{0.8em}{}
-\titleformat{\subsection}{\normalfont\large\bfseries\color{inchiostro}}{\color{blu}\thesubsection}{0.8em}{}
+\titleformat{\section}{\normalfont\Large\bfseries\color{inchiostro}\raggedright}{\color{blu}\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{inchiostro}\raggedright}{\color{blu}\thesubsection}{0.8em}{}
 \titleformat{\subsubsection}{\normalfont\normalsize\bfseries\color{grigio}}{\thesubsubsection}{0.8em}{}
 \setcounter{secnumdepth}{2}
 \setcounter{tocdepth}{2}

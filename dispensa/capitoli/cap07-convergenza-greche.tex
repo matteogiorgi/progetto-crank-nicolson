@@ -165,7 +165,8 @@ supera il Gamma esatto, che per la call non va oltre $0{,}0144$.
 
 \subsection{Il Gamma vicino allo strike}
 
-Con $N_S = 801$ e $N_t = 51$ (pochi passi temporali grandi, $x = 72$)
+Con $N_S = 801$ e $N_t = 51$ (pochi passi temporali grandi:
+$\dS = 0{,}5$, $\dt = 0{,}02$, $x = 0{,}09 \cdot 100^2 \cdot 0{,}02/0{,}25 = 72$)
 il Gamma di Crank--Nicolson oscilla nello strike,\mf[figura]{4.8.3}{78} come
 nella figura del corso, fino a circa $0{,}2$,
 mentre il valore esatto non supera $0{,}0144$. Implicito e
@@ -222,7 +223,8 @@ il Gamma di Crank--Nicolson del tutto sbagliato.
 Se invece $\dt$ si dimezza insieme a $\dS$ ($N_t - 1 = (N_S - 1)/4$),
 $x \propto \dt/\dS^2$ raddoppia a ogni raddoppio, ma raddoppia anche il
 numero di passi. Per $x$ grande
-$|g_{\text{CN}}|^{N_t - 1} \approx e^{-2(N_t - 1)/x}$, e il rapporto
+$|g_{\text{CN}}| = (x - 1)/(x + 1) = 1 - 2/(x + 1) \approx e^{-2/x}$,
+quindi $|g_{\text{CN}}|^{N_t - 1} \approx e^{-2(N_t - 1)/x}$, e il rapporto
 $(N_t - 1)/x$ resta costante: lo smorzamento totale resta fra
 $4 \cdot 10^{-11}$ e $2 \cdot 10^{-10}$ su tutte le griglie (da
 $N_S = 101$ a $1601$), e le oscillazioni non si vedono.

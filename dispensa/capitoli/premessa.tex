@@ -10,7 +10,8 @@ accuratezza bisogna aumentare molto il numero di passi temporali.
 
 Il progetto si chiede se si può fare meglio con lo schema di
 \emph{Crank--Nicolson}, che ha lo stesso costo per passo e ordine~$2$
-in tempo, quanto meglio, e a quale costo. Il costo è un difetto: con
+in tempo, quanto meglio, e a quale costo. Il prezzo da pagare è un
+difetto: con
 un payoff non liscio, come quello di una call nello strike,
 Crank--Nicolson può produrre oscillazioni che non si smorzano, e che si
 vedono soprattutto sulle \emph{greche} (Delta e Gamma). Il rimedio
@@ -27,9 +28,11 @@ I capitoli seguono il percorso dal problema continuo ai risultati:
 
 \begin{enumerate}
   \item il problema: equazione di Black--Scholes in $\tau = T - t$,
-        payoff, soluzione esatta e greche in forma chiusa;
-  \item la discretizzazione in $S$: griglia, condizioni al bordo,
-        operatore tridiagonale $L$, greche sulla griglia;
+        payoff, condizioni al bordo, soluzione esatta e greche in forma
+        chiusa;
+  \item la discretizzazione in $S$: griglia con lo strike su un nodo,
+        operatore tridiagonale $L$, greche sulla griglia, payoff della
+        binaria nello strike;
   \item il $\theta$-schema in tempo e il solutore
         \file{risolvi_theta.m}, parte per parte;
   \item stabilità e smorzamento: il fattore di amplificazione, perché
