@@ -12,3 +12,11 @@ relazione/build/
 
 # Python: bytecode di genera_tabelle.py
 __pycache__/
+
+# LaTeX: file intermedi della dispensa
+dispensa/*.aux
+dispensa/*.fdb_latexmk
+dispensa/*.fls
+dispensa/*.log
+dispensa/*.out
+dispensa/*.toc
